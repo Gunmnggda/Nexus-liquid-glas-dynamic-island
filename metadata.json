@@ -1,0 +1,6 @@
+{
+  "name": "NEXUS LIQUID",
+  "description": "Liquid Glass Dynamic Island for Samsung Android (One UI) — interactive studio simulator and complete Jetpack Compose Kotlin project.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

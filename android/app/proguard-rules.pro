@@ -1,0 +1,4 @@
+-keepattributes SourceFile,LineNumberTable
+-keep class com.nexusliquid.app.model.** { *; }
+-keep class com.nexusliquid.app.service.** { *; }
+-dontwarn android.media.session.**

@@ -1,0 +1,117 @@
+package com.nexusliquid.app.permissions
+
+import android.Manifest
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+
+data class PermissionSnapshot(
+    val overlayGranted: Boolean,
+    val notificationAccessGranted: Boolean,
+    val postNotificationsGranted: Boolean,
+    val batteryOptimizationIgnored: Boolean
+) {
+    val allCoreGranted: Boolean
+        get() = overlayGranted && notificationAccessGranted && postNotificationsGranted
+}
+
+object PermissionManager {
+
+    fun snapshot(context: Context): PermissionSnapshot {
+        val overlay = Settings.canDrawOverlays(context)
+        val enabledListeners = NotificationManagerCompat.getEnabledListenerPackages(context)
+        val notifAccess = enabledListeners.contains(context.packageName)
+
+        val postNotif = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
+
+        val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        val batteryIgnored = pm?.isIgnoringBatteryOptimizations(context.packageName) ?: false
+
+        return PermissionSnapshot(
+            overlayGranted = overlay,
+            notificationAccessGranted = notifAccess,
+            postNotificationsGranted = postNotif,
+            batteryOptimizationIgnored = batteryIgnored
+        )
+    }
+
+    fun openOverlaySettings(context: Context) {
+        val intent = Intent(
+            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+            Uri.parse("package:${context.packageName}")
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(intent) }
+            .onFailure {
+                context.startActivity(
+                    Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+    }
+
+    fun openNotificationListenerSettings(context: Context) {
+        val listenerComponent = ComponentName(
+            context.packageName,
+            "com.nexusliquid.app.service.NexusNotificationListener"
+        )
+        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).apply {
+                putExtra(
+                    Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+                    listenerComponent.flattenToString()
+                )
+            }
+        } else {
+            Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+        }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+        runCatching { context.startActivity(intent) }
+            .onFailure {
+                context.startActivity(
+                    Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+    }
+
+    fun openBatteryOptimizationSettings(context: Context) {
+        val intent = Intent(
+            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+            Uri.parse("package:${context.packageName}")
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+        runCatching { context.startActivity(intent) }
+            .onFailure {
+                context.startActivity(
+                    Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+    }
+
+    fun openSamsungBriefPopupSettings(context: Context) {
+        // Opens system notification settings so users on One UI can disable duplicate Brief Pop-ups
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val fallback = Intent("android.settings.NOTIFICATION_SETTINGS")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(fallback) }
+            .onFailure {
+                runCatching { context.startActivity(intent) }
+            }
+    }
+}
