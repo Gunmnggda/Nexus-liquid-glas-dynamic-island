@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon
+import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import com.nexusliquid.app.live.LiveActivityManager
@@ -131,12 +132,17 @@ class NexusNotificationListener : NotificationListenerService() {
 
         val importance = resolveImportance(sbn)
         val extras = notification.extras
-        val title = extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()
-            ?: extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
+        val conversationTitle = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            extras?.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()
+        } else {
+            null
+        }
+        val title = conversationTitle
+            ?: extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString()
             ?: resolveAppName(sbn.packageName)
 
-        val rawBody = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
-            ?: extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
+        val rawBody = extras?.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
+            ?: extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString()
             ?: ""
 
         if (title.isBlank() && rawBody.isBlank()) return null

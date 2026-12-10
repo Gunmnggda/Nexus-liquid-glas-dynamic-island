@@ -7,6 +7,7 @@ import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -87,6 +88,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nexusliquid.app.model.ActiveIslandMode
@@ -204,10 +206,10 @@ fun LiquidGlassIslandOverlay(
         else -> settings.capsuleHeightDp.dp
     }
 
-    val sizeAnimSpecDp = when (settings.expandStyle) {
-        ExpandAnimationStyle.SPRING -> spring<androidx.compose.ui.unit.Dp>(dampingRatio = dampingRatio, stiffness = springStiffness)
-        ExpandAnimationStyle.SMOOTH_EASE -> tween((260 / speedScale).toInt().coerceAtLeast(100), easing = FastOutSlowInEasing)
-        ExpandAnimationStyle.SNAPPY -> spring(dampingRatio = 0.88f, stiffness = Spring.StiffnessHigh * speedScale)
+    val sizeAnimSpecDp: FiniteAnimationSpec<Dp> = when (settings.expandStyle) {
+        ExpandAnimationStyle.SPRING -> spring<Dp>(dampingRatio = dampingRatio, stiffness = springStiffness)
+        ExpandAnimationStyle.SMOOTH_EASE -> tween<Dp>((260 / speedScale).toInt().coerceAtLeast(100), easing = FastOutSlowInEasing)
+        ExpandAnimationStyle.SNAPPY -> spring<Dp>(dampingRatio = 0.88f, stiffness = Spring.StiffnessHigh * speedScale)
     }
 
     val animatedWidth by animateDpAsState(targetValue = targetWidth, animationSpec = sizeAnimSpecDp, label = "islandWidth")

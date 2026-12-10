@@ -15,6 +15,7 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import com.nexusliquid.app.MainActivity
 import com.nexusliquid.app.NexusLiquidApp
 import com.nexusliquid.app.R
@@ -117,7 +118,12 @@ class DynamicIslandService : Service() {
         }
 
         mediaSessionManager.startListening()
-        registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        ContextCompat.registerReceiver(
+            this,
+            batteryReceiver,
+            IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
         audioManager?.registerAudioPlaybackCallback(audioPlaybackCallback, null)
 
         serviceScope.launch {
