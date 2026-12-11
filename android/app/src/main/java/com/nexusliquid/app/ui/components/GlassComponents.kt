@@ -749,7 +749,7 @@ fun LiquidGlassTopHeader(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = "Kembali",
                         tint = palette.textPrimary,
                         modifier = Modifier.size(18.dp)
                     )
@@ -813,7 +813,7 @@ fun LiquidGlassNotificationPreviewCard(
                     maxLines = 1
                 )
                 Text(
-                    text = "$appName · Just now",
+                    text = "$appName · Baru saja",
                     color = accentColor,
                     fontSize = 11.sp
                 )
@@ -825,12 +825,12 @@ fun LiquidGlassNotificationPreviewCard(
                     .border(0.75.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(10.dp))
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
-                Text("Preview", fontSize = 10.sp, color = palette.textSecondary)
+                Text("Pratinjau", fontSize = 10.sp, color = palette.textSecondary)
             }
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            text = if (isContentHidden) "Message preview hidden by Privacy mode" else messageBody,
+            text = if (isContentHidden) "Pratinjau pesan disembunyikan oleh Mode Privasi" else messageBody,
             color = palette.textSecondary,
             fontSize = 12.sp,
             maxLines = 2,
@@ -845,7 +845,7 @@ fun LiquidGlassDialog(
     title: String,
     message: String,
     confirmLabel: String,
-    dismissLabel: String = "Cancel",
+    dismissLabel: String = "Batal",
     accentColor: Color = LocalLiquidGlassPalette.current.accent,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit

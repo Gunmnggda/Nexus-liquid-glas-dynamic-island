@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -71,11 +72,11 @@ enum class AppRoute {
 }
 
 private val PRIMARY_NAV_ITEMS = listOf(
-    FloatingNavItem(AppRoute.HOME.name, "Home", Icons.Outlined.Home, Icons.Rounded.Home),
+    FloatingNavItem(AppRoute.HOME.name, "Beranda", Icons.Outlined.Home, Icons.Rounded.Home),
     FloatingNavItem(AppRoute.ISLAND.name, "Island", Icons.Outlined.AutoAwesome, Icons.Rounded.AutoAwesome),
-    FloatingNavItem(AppRoute.NOTIFICATIONS.name, "Alerts", Icons.Outlined.Notifications, Icons.Rounded.Notifications),
-    FloatingNavItem(AppRoute.APPEARANCE.name, "Theme", Icons.Outlined.Palette, Icons.Rounded.Palette),
-    FloatingNavItem(AppRoute.SETTINGS.name, "Settings", Icons.Outlined.Tune, Icons.Rounded.Tune)
+    FloatingNavItem(AppRoute.NOTIFICATIONS.name, "Notifikasi", Icons.Outlined.Notifications, Icons.Rounded.Notifications),
+    FloatingNavItem(AppRoute.APPEARANCE.name, "Tampilan", Icons.Outlined.Palette, Icons.Rounded.Palette),
+    FloatingNavItem(AppRoute.SETTINGS.name, "Pengaturan", Icons.Outlined.Tune, Icons.Rounded.Tune)
 )
 
 class MainActivity : ComponentActivity() {
@@ -135,7 +136,8 @@ class MainActivity : ComponentActivity() {
                     AnimatedContent(
                         targetState = currentRoute,
                         transitionSpec = {
-                            fadeIn(tween(200)) togetherWith fadeOut(tween(150))
+                            fadeIn(tween(220, easing = FastOutSlowInEasing)) togetherWith
+                                fadeOut(tween(150, easing = FastOutSlowInEasing))
                         },
                         label = "routeTransition"
                     ) { route ->
@@ -143,6 +145,7 @@ class MainActivity : ComponentActivity() {
                             AppRoute.HOME -> DashboardScreen(
                                 settings = settings,
                                 permissionSnapshot = permissionSnapshot,
+                                mediaSessionManager = mediaSessionManager,
                                 onToggleService = { enabled ->
                                     if (enabled && !permissionSnapshot.overlayGranted) {
                                         currentRoute = AppRoute.PERMISSIONS
@@ -167,13 +170,13 @@ class MainActivity : ComponentActivity() {
 
                             AppRoute.NOTIFICATIONS -> NotificationSettingsScreen(
                                 settings = settings,
-                                settingsManager = settingsManager
+                                settingsManager = settingsManager,
+                                permissionSnapshot = permissionSnapshot
                             )
 
                             AppRoute.APPEARANCE -> AppearanceScreen(
                                 settings = settings,
-                                settingsManager = settingsManager,
-                                onOpenCustomizer = { currentRoute = AppRoute.ISLAND }
+                                settingsManager = settingsManager
                             )
 
                             AppRoute.SETTINGS -> SettingsHubScreen(

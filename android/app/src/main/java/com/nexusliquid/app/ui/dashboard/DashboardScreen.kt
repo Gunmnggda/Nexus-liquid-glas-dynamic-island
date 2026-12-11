@@ -2,7 +2,6 @@ package com.nexusliquid.app.ui.dashboard
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,17 +16,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nexusliquid.app.AppRoute
 import com.nexusliquid.app.live.LiveActivityManager
+import com.nexusliquid.app.media.MediaSessionManager
 import com.nexusliquid.app.model.IslandSettings
 import com.nexusliquid.app.overlay.LiquidGlassIslandOverlay
 import com.nexusliquid.app.permissions.PermissionSnapshot
@@ -63,12 +60,16 @@ import com.nexusliquid.app.ui.theme.LocalLiquidGlassPalette
 fun DashboardScreen(
     settings: IslandSettings,
     permissionSnapshot: PermissionSnapshot,
+    mediaSessionManager: MediaSessionManager,
     onToggleService: (Boolean) -> Unit,
     onNavigate: (AppRoute) -> Unit
 ) {
     val palette = LocalLiquidGlassPalette.current
+    val activeStack by LiveActivityManager.activeStack.collectAsState()
     val activeMode by LiveActivityManager.activeMode.collectAsState()
+    val stackedBack by LiveActivityManager.stackedBackModes.collectAsState()
     val notificationHistory by LiveActivityManager.notificationHistory.collectAsState()
+    val mediaState by mediaSessionManager.mediaState.collectAsState()
     var previewExpanded by remember { mutableStateOf(false) }
 
     LazyColumn(
@@ -78,7 +79,7 @@ fun DashboardScreen(
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 114.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 1. Crystal NEXUS LIQUID Brand Header
+        // 1. Header NEXUS LIQUID
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -92,7 +93,7 @@ fun DashboardScreen(
                         color = palette.textPrimary
                     )
                     Text(
-                        text = "100% Liquid Glass Dynamic Island · Samsung One UI",
+                        text = "Dynamic Island Liquid Glass · Samsung One UI",
                         fontSize = 12.sp,
                         color = palette.textSecondary
                     )
@@ -122,7 +123,7 @@ fun DashboardScreen(
             }
         }
 
-        // 2. Dynamic Island Service Status Card
+        // 2. Saklar Utama Layanan Dynamic Island
         item {
             LiquidGlassCard(accentColor = palette.accent) {
                 Row(
@@ -132,17 +133,18 @@ fun DashboardScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                         Text(
-                            text = if (settings.isServiceEnabled) "Dynamic Island Active" else "Dynamic Island Paused",
+                            text = if (settings.isServiceEnabled) "Dynamic Island Aktif" else "Dynamic Island Nonaktif",
                             style = MaterialTheme.typography.titleMedium,
                             color = palette.textPrimary
                         )
                         Spacer(Modifier.height(3.dp))
                         Text(
                             text = when {
-                                !permissionSnapshot.overlayGranted -> "Overlay permission needed to float above apps"
-                                !permissionSnapshot.notificationAccessGranted -> "Notification Access needed for live alerts"
-                                settings.isServiceEnabled -> "Frosted glass overlay active · Samsung shade preserved"
-                                else -> "Enable switch to launch floating Liquid Glass capsule"
+                                !permissionSnapshot.overlayGranted -> "Izin Tampilkan di Atas Aplikasi diperlukan"
+                                !permissionSnapshot.notificationAccessGranted -> "Aktifkan Akses Notifikasi untuk membaca pesan & musik"
+                                settings.isServiceEnabled && settings.suppressSystemHeadsUp -> "Aktif · Pop-up bawaan sistem disembunyikan"
+                                settings.isServiceEnabled -> "Lapisan Liquid Glass aktif di atas layar"
+                                else -> "Nyalakan saklar untuk menjalankan Dynamic Island"
                             },
                             fontSize = 12.sp,
                             color = palette.textSecondary
@@ -157,7 +159,20 @@ fun DashboardScreen(
             }
         }
 
-        // 3. Live Dynamic Island Preview Stage
+        // Banner Peringatan Izin (hanya muncul bila izin inti belum lengkap)
+        if (!permissionSnapshot.allCoreGranted) {
+            item {
+                DashboardMenuRow(
+                    icon = Icons.Rounded.Security,
+                    title = "Lengkapi Izin Wajib Terlebih Dahulu",
+                    subtitle = "Ketuk untuk mengaktifkan Overlay & Akses Notifikasi",
+                    accentColor = Color(0xFFF43F5E),
+                    onClick = { onNavigate(AppRoute.PERMISSIONS) }
+                )
+            }
+        }
+
+        // 3. Panggung Pratinjau Langsung + Tumpukan Aktivitas
         item {
             LiquidGlassCard(accentColor = palette.accent) {
                 Row(
@@ -166,12 +181,12 @@ fun DashboardScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Live Island Preview",
+                        text = "Pratinjau Langsung Island",
                         style = MaterialTheme.typography.titleMedium,
                         color = palette.textPrimary
                     )
                     Text(
-                        text = settings.glassTheme.displayName,
+                        text = if (activeStack.size > 1) "${activeStack.size} Bertumpuk" else settings.glassTheme.displayName,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = palette.accent
@@ -192,12 +207,14 @@ fun DashboardScreen(
                             )
                         )
                         .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(20.dp))
-                        .padding(vertical = 24.dp, horizontal = 12.dp),
+                        .padding(vertical = 22.dp, horizontal = 10.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     LiquidGlassIslandOverlay(
                         settings = settings,
                         activeMode = activeMode,
+                        activeStack = activeStack,
+                        stackedBackModes = stackedBack,
                         notificationCount = notificationHistory.size,
                         isExpanded = previewExpanded,
                         onToggleExpand = { previewExpanded = !previewExpanded },
@@ -206,14 +223,16 @@ fun DashboardScreen(
                             previewExpanded = false
                             LiveActivityManager.dismissCurrentPopupOnly()
                         },
+                        onSwapStack = { LiveActivityManager.swapToNextActivity() },
+                        onSelectStackActivity = { key -> LiveActivityManager.selectActivityByKey(key) },
                         onOpenNotificationCenter = {
                             previewExpanded = false
                             LiveActivityManager.openNotificationCenter()
                         },
-                        onPlayPause = {},
-                        onNextTrack = {},
-                        onPrevTrack = {},
-                        onLaunchMediaApp = {},
+                        onPlayPause = { mediaSessionManager.togglePlayPause() },
+                        onNextTrack = { mediaSessionManager.skipNext() },
+                        onPrevTrack = { mediaSessionManager.skipPrevious() },
+                        onLaunchMediaApp = { mediaSessionManager.launchPlayerApp() },
                         onToggleTimerPause = { LiveActivityManager.toggleTimerPause() },
                         onStopTimer = { LiveActivityManager.stopTimer() },
                         onToggleStopwatch = {
@@ -232,33 +251,42 @@ fun DashboardScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     LiquidGlassButton(
-                        text = if (previewExpanded) "Collapse" else "Expand Pill",
+                        text = if (previewExpanded) "Kecilkan" else "Perbesar",
                         onClick = { previewExpanded = !previewExpanded },
                         primary = false,
                         modifier = Modifier.weight(1f)
                     )
+                    if (stackedBack.isNotEmpty()) {
+                        LiquidGlassButton(
+                            text = "Tukar",
+                            onClick = { LiveActivityManager.swapToNextActivity() },
+                            primary = false,
+                            icon = Icons.Rounded.SwapHoriz,
+                            modifier = Modifier.weight(0.9f)
+                        )
+                    }
                     LiquidGlassButton(
-                        text = "Liquid Center (${notificationHistory.size})",
+                        text = "Pusat (${notificationHistory.size})",
                         onClick = { LiveActivityManager.openNotificationCenter() },
                         primary = true,
                         icon = Icons.Rounded.Layers,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1.1f)
                     )
                 }
             }
         }
 
-        // 4. Quick Controls & Notification Status
+        // 4. Kontrol Cepat Tumpukan & Timer
         item {
             LiquidGlassCard(accentColor = palette.secondaryAccent) {
                 Text(
-                    text = "Quick Controls & Notification Status",
+                    text = "Kontrol Cepat & Tumpukan",
                     style = MaterialTheme.typography.titleMedium,
                     color = palette.textPrimary
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "${notificationHistory.size} active in Samsung panel · ${settings.enabledAppPackages.size} monitored apps",
+                    text = "Uji langsung tumpukan di belakang Island atau geser kapsul untuk menukar aktivitas.",
                     fontSize = 12.sp,
                     color = palette.textSecondary
                 )
@@ -268,65 +296,36 @@ fun DashboardScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     LiquidGlassChip(
-                        label = "5m Focus Timer",
+                        label = "Timer Fokus 5m",
                         selected = false,
-                        onClick = { LiveActivityManager.startTimer(300L, "5m Focus") }
+                        onClick = { LiveActivityManager.startTimer(300L, "Fokus 5m") }
                     )
                     LiquidGlassChip(
-                        label = "Customize Island",
+                        label = "Mulai Stopwatch",
                         selected = false,
-                        onClick = { onNavigate(AppRoute.ISLAND) }
+                        onClick = { LiveActivityManager.startOrResumeStopwatch() }
                     )
-                    LiquidGlassChip(
-                        label = "Liquid Themes",
-                        selected = false,
-                        onClick = { onNavigate(AppRoute.APPEARANCE) }
-                    )
-                    LiquidGlassChip(
-                        label = "Music Sync",
-                        selected = false,
-                        onClick = { onNavigate(AppRoute.MUSIC_PLAYER) }
-                    )
+                    if (stackedBack.isNotEmpty()) {
+                        LiquidGlassChip(
+                            label = "Tukar Tumpukan (${activeStack.size})",
+                            selected = true,
+                            onClick = { LiveActivityManager.swapToNextActivity() }
+                        )
+                    }
                 }
             }
         }
 
-        // 5. Feature Navigation Cards
-        item {
-            DashboardMenuRow(
-                icon = Icons.Rounded.AutoAwesome,
-                title = "Advanced Island Customizer",
-                subtitle = "${settings.capsuleWidthDp.toInt()}×${settings.capsuleHeightDp.toInt()}dp · Blur ${settings.blurIntensityDp.toInt()}dp · Border ${(settings.borderIntensity * 100).toInt()}%",
-                accentColor = palette.accent,
-                onClick = { onNavigate(AppRoute.ISLAND) }
-            )
-        }
-
-        item {
-            DashboardMenuRow(
-                icon = Icons.Rounded.Notifications,
-                title = "Notifications & Liquid Center",
-                subtitle = "${settings.enabledAppPackages.size} apps · Samsung notification history preserved",
-                accentColor = Color(0xFF22D3EE),
-                onClick = { onNavigate(AppRoute.NOTIFICATIONS) }
-            )
-        }
-
-        item {
-            DashboardMenuRow(
-                icon = Icons.Rounded.Palette,
-                title = "Appearance & 5 Glass Themes",
-                subtitle = "${settings.glassTheme.displayName} · ${settings.designPreset.displayName}",
-                accentColor = Color(0xFFA855F7),
-                onClick = { onNavigate(AppRoute.APPEARANCE) }
-            )
-        }
-
+        // 5. Panel Aktivitas Langsung Khusus Beranda (tanpa menduplikasi tab lain!)
         item {
             DashboardMenuRow(
                 icon = Icons.Rounded.MusicNote,
-                title = "Music Player",
-                subtitle = "MediaSession live equalizer for Spotify & YouTube Music",
+                title = "Pemutar Musik",
+                subtitle = if (mediaState.isActive) {
+                    "${mediaState.title} · ${mediaState.appName}"
+                } else {
+                    "Kontrol Spotify, YouTube Music & Samsung Music"
+                },
                 accentColor = Color(0xFF22C55E),
                 onClick = { onNavigate(AppRoute.MUSIC_PLAYER) }
             )
@@ -335,24 +334,10 @@ fun DashboardScreen(
         item {
             DashboardMenuRow(
                 icon = Icons.Rounded.Timer,
-                title = "Live Activities",
-                subtitle = "Screen recording, Timer, Stopwatch, Battery & Audio",
+                title = "Aktivitas Langsung",
+                subtitle = "Timer, Stopwatch, Perekaman Layar, Baterai & Audio",
                 accentColor = Color(0xFFF59E0B),
                 onClick = { onNavigate(AppRoute.LIVE_ACTIVITIES) }
-            )
-        }
-
-        item {
-            DashboardMenuRow(
-                icon = Icons.Rounded.Security,
-                title = "Settings, Permissions & Privacy",
-                subtitle = if (permissionSnapshot.allCoreGranted) {
-                    "All core permissions granted · Samsung One UI ready"
-                } else {
-                    "Action needed: Grant Overlay & Notification Access"
-                },
-                accentColor = if (permissionSnapshot.allCoreGranted) Color(0xFF10B981) else Color(0xFFF43F5E),
-                onClick = { onNavigate(AppRoute.SETTINGS) }
             )
         }
     }

@@ -33,8 +33,8 @@ fun AboutScreen(
     ) {
         item {
             LiquidGlassTopHeader(
-                title = "About & Samsung One UI",
-                subtitle = "Native Kotlin & Jetpack Compose architecture",
+                title = "Tentang & One UI Samsung",
+                subtitle = "Arsitektur native Kotlin & Jetpack Compose",
                 onBack = onBack
             )
         }
@@ -44,7 +44,7 @@ fun AboutScreen(
                 Text("NEXUS LIQUID · v${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "Native Kotlin & Jetpack Compose Dynamic Island engineered for Samsung Galaxy A Series & Galaxy S Series running One UI (Android 8.0 Oreo API 26 through Android 15 API 35).",
+                    text = "Dynamic Island Liquid Glass berbasis Kotlin & Jetpack Compose yang dirancang khusus untuk Samsung Galaxy seri A dan seri S dengan One UI (Android 8.0 Oreo hingga Android 15).",
                     fontSize = 13.sp,
                     color = palette.textSecondary
                 )
@@ -53,12 +53,12 @@ fun AboutScreen(
 
         item {
             LiquidGlassCard(accentColor = palette.accent) {
-                Text("Samsung One UI Optimizations", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
+                Text("Optimasi Samsung One UI", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "• Display Cutout Alignment: Uses LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS (API 30+) and SHORT_EDGES (API 28+) so the capsule wraps naturally around centered Infinity-O punch-hole cameras.\n" +
-                        "• Safe Touch Boundaries: Overlay stays strictly in the top status bar zone with FLAG_NOT_FOCUSABLE & FLAG_NOT_TOUCH_MODAL so navigation gestures and keyboards are never blocked.\n" +
-                        "• Adaptive Frosted Blur: Uses native RenderEffect blur on Android 12+ (One UI 4+) with smooth gradient fallback on Android 8–11.",
+                    text = "• Celah Kamera Punch-Hole Otomatis: Menyesuaikan posisi kapsul di sekitar kamera depan tengah Infinity-O agar ikon dan teks tetap terbaca rapi.\n" +
+                        "• Batas Sentuh Aman: Overlay berada tepat di zona bilah status atas dengan FLAG_NOT_FOCUSABLE & FLAG_NOT_TOUCH_MODAL sehingga navigasi dan keyboard tidak pernah terganggu.\n" +
+                        "• Blur Kaca Buram Adaptif: Menggunakan RenderEffect pada Android 12+ (One UI 4+) serta gradasi halus yang ringan pada Android 8–11.",
                     fontSize = 13.sp,
                     color = palette.textSecondary
                 )
@@ -67,11 +67,11 @@ fun AboutScreen(
 
         item {
             LiquidGlassCard(accentColor = palette.accent) {
-                Text("Android Platform Boundaries", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
+                Text("Batasan Platform Android", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "• Non-Destructive Notification Center: NEXUS LIQUID reads active notifications via NotificationListenerService and mirrors them into a Liquid Glass Notification Center without altering SystemUI, Quick Settings, or Samsung's notification history.\n" +
-                        "• Screen Recording Stop: Some Samsung One UI builds do not expose a PendingIntent action button on the screen recorder notification. When unavailable, NEXUS LIQUID displays the live timer and directs you to Quick Panel to stop.",
+                    text = "• Pusat Notifikasi Tanpa Hapus Riwayat: NEXUS LIQUID membaca notifikasi melalui NotificationListenerService resmi dan menampilkannya di Pusat Notifikasi Liquid Glass tanpa mengubah SystemUI atau Quick Settings.\n" +
+                        "• Hentikan Rekam Layar: Pada beberapa versi One UI yang tidak menyediakan tombol aksi PendingIntent, Dynamic Island menampilkan timer aktif dan mengarahkan Anda ke Quick Panel untuk menghentikan rekaman.",
                     fontSize = 13.sp,
                     color = palette.textSecondary
                 )

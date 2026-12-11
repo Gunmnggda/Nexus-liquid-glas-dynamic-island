@@ -1,6 +1,8 @@
 package com.nexusliquid.app.permissions
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -16,13 +18,18 @@ data class PermissionSnapshot(
     val overlayGranted: Boolean,
     val notificationAccessGranted: Boolean,
     val postNotificationsGranted: Boolean,
-    val batteryOptimizationIgnored: Boolean
+    val batteryOptimizationIgnored: Boolean,
+    val writeSecureSettingsGranted: Boolean,
+    val systemHeadsUpEnabled: Boolean
 ) {
     val allCoreGranted: Boolean
         get() = overlayGranted && notificationAccessGranted && postNotificationsGranted
 }
 
 object PermissionManager {
+
+    const val ADB_HEADS_UP_COMMAND =
+        "adb shell pm grant com.nexusliquid.app android.permission.WRITE_SECURE_SETTINGS"
 
     fun snapshot(context: Context): PermissionSnapshot {
         val overlay = Settings.canDrawOverlays(context)
@@ -41,11 +48,45 @@ object PermissionManager {
         val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
         val batteryIgnored = pm?.isIgnoringBatteryOptimizations(context.packageName) ?: false
 
+        val writeSecure = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.WRITE_SECURE_SETTINGS
+        ) == PackageManager.PERMISSION_GRANTED
+
+        val headsUpEnabled = runCatching {
+            Settings.Global.getInt(context.contentResolver, "heads_up_notifications_enabled", 1) != 0
+        }.getOrDefault(true)
+
         return PermissionSnapshot(
             overlayGranted = overlay,
             notificationAccessGranted = notifAccess,
             postNotificationsGranted = postNotif,
-            batteryOptimizationIgnored = batteryIgnored
+            batteryOptimizationIgnored = batteryIgnored,
+            writeSecureSettingsGranted = writeSecure,
+            systemHeadsUpEnabled = headsUpEnabled
+        )
+    }
+
+    fun setSystemHeadsUpEnabled(context: Context, enabled: Boolean): Boolean {
+        val hasPerm = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.WRITE_SECURE_SETTINGS
+        ) == PackageManager.PERMISSION_GRANTED
+        if (!hasPerm) return false
+
+        return runCatching {
+            Settings.Global.putInt(
+                context.contentResolver,
+                "heads_up_notifications_enabled",
+                if (enabled) 1 else 0
+            )
+        }.getOrDefault(false)
+    }
+
+    fun copyAdbCommand(context: Context) {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        clipboard?.setPrimaryClip(
+            ClipData.newPlainText("Perintah ADB NEXUS LIQUID", ADB_HEADS_UP_COMMAND)
         )
     }
 
@@ -104,7 +145,6 @@ object PermissionManager {
     }
 
     fun openSamsungBriefPopupSettings(context: Context) {
-        // Opens system notification settings so users on One UI can disable duplicate Brief Pop-ups
         val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val fallback = Intent("android.settings.NOTIFICATION_SETTINGS")

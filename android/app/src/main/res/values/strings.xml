@@ -1,8 +1,8 @@
 <resources>
     <string name="app_name">NEXUS LIQUID</string>
-    <string name="notification_listener_label">NEXUS LIQUID Notification Bridge</string>
-    <string name="fgs_channel_name">Dynamic Island Service</string>
-    <string name="fgs_channel_desc">Keeps the Liquid Glass Dynamic Island responsive over One UI</string>
-    <string name="fgs_notification_title">NEXUS LIQUID Active</string>
-    <string name="fgs_notification_text">Liquid Glass Dynamic Island is running locally on device</string>
+    <string name="notification_listener_label">Jembatan Notifikasi NEXUS LIQUID</string>
+    <string name="fgs_channel_name">Layanan Dynamic Island</string>
+    <string name="fgs_channel_desc">Menjaga Dynamic Island Liquid Glass tetap responsif di Samsung One UI</string>
+    <string name="fgs_notification_title">NEXUS LIQUID Aktif</string>
+    <string name="fgs_notification_text">Dynamic Island Liquid Glass sedang berjalan di perangkat</string>
 </resources>

@@ -72,8 +72,8 @@ fun MusicPlayerScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         LiquidGlassTopHeader(
-            title = "Music Player",
-            subtitle = "MediaSession live sync with Spotify, YouTube Music & Buds",
+            title = "Pemutar Musik",
+            subtitle = "Sinkronisasi langsung Spotify, YouTube Music & Galaxy Buds",
             onBack = onBack,
             trailing = {
                 Box(
@@ -87,7 +87,7 @@ fun MusicPlayerScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Refresh,
-                        contentDescription = "Refresh MediaSession",
+                        contentDescription = "Segarkan Sesi Media",
                         tint = palette.textPrimary,
                         modifier = Modifier.size(18.dp)
                     )
@@ -118,13 +118,13 @@ fun MusicPlayerScreen(
                     }
                     Spacer(Modifier.height(14.dp))
                     Text(
-                        text = "No Active MediaSession Detected",
+                        text = "Belum Ada Sesi Media Aktif",
                         style = MaterialTheme.typography.titleMedium,
                         color = palette.textPrimary
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "Play music in Spotify, YouTube Music, or Samsung Music. Make sure Notification Access is granted so MediaSessionManager binds automatically.",
+                        text = "Putar musik di Spotify, YouTube Music, atau Samsung Music. Pastikan Akses Notifikasi aktif agar MediaSessionManager terhubung otomatis.",
                         fontSize = 13.sp,
                         color = palette.textSecondary
                     )
@@ -183,7 +183,6 @@ fun MusicPlayerScreen(
                 }
 
                 Spacer(Modifier.height(18.dp))
-                // Custom Liquid Glass Progress Bar
                 Canvas(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -226,10 +225,10 @@ fun MusicPlayerScreen(
                             .clickable { mediaSessionManager.skipPrevious() },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Rounded.SkipPrevious, "Previous", tint = palette.textPrimary)
+                        Icon(Icons.Rounded.SkipPrevious, "Sebelumnya", tint = palette.textPrimary)
                     }
                     LiquidGlassButton(
-                        text = if (media.isPlaying) "Pause" else "Play",
+                        text = if (media.isPlaying) "Jeda" else "Putar",
                         onClick = { mediaSessionManager.togglePlayPause() },
                         primary = true,
                         icon = if (media.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow
@@ -243,13 +242,13 @@ fun MusicPlayerScreen(
                             .clickable { mediaSessionManager.skipNext() },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Rounded.SkipNext, "Next", tint = palette.textPrimary)
+                        Icon(Icons.Rounded.SkipNext, "Berikutnya", tint = palette.textPrimary)
                     }
                 }
 
                 Spacer(Modifier.height(14.dp))
                 LiquidGlassButton(
-                    text = "Open ${media.appName}",
+                    text = "Buka ${media.appName}",
                     onClick = { mediaSessionManager.launchPlayerApp() },
                     primary = false,
                     icon = Icons.AutoMirrored.Rounded.OpenInNew,

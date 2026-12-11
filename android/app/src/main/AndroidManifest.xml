@@ -17,6 +17,11 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <!-- Optional ADB-granted permission to disable native heads-up popups non-destructively -->
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+
     <!-- Package visibility for discovering installed messaging & music apps without QUERY_ALL_PACKAGES -->
     <queries>
         <intent>

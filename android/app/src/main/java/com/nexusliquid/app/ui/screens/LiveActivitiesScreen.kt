@@ -52,22 +52,22 @@ fun LiveActivitiesScreen(
     ) {
         item {
             LiquidGlassTopHeader(
-                title = "Live Activities",
-                subtitle = "Timer, Stopwatch, Screen Recording, Battery & Audio pill",
+                title = "Aktivitas Langsung",
+                subtitle = "Timer, Stopwatch, Rekam Layar, Baterai & Audio",
                 onBack = onBack
             )
         }
 
-        // Countdown Timer
+        // Timer Hitung Mundur
         item {
             LiquidGlassCard(accentColor = Color(0xFFF59E0B)) {
-                Text("Countdown Timer", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
+                Text("Timer Hitung Mundur", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = if (timer.isActive) {
                         val rem = timer.remainingSeconds
                         String.format(Locale.US, "%02d:%02d", rem / 60, rem % 60)
-                    } else "Inactive",
+                    } else "Tidak Aktif",
                     fontSize = 26.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFFFBBF24)
@@ -78,26 +78,26 @@ fun LiveActivitiesScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     LiquidGlassChip(
-                        label = "1 min",
+                        label = "1 menit",
                         selected = false,
-                        onClick = { LiveActivityManager.startTimer(60L, "1m Timer") },
+                        onClick = { LiveActivityManager.startTimer(60L, "Timer 1m") },
                         accentColor = Color(0xFFF59E0B)
                     )
                     LiquidGlassChip(
-                        label = "5 min",
+                        label = "5 menit",
                         selected = false,
-                        onClick = { LiveActivityManager.startTimer(300L, "5m Focus") },
+                        onClick = { LiveActivityManager.startTimer(300L, "Fokus 5m") },
                         accentColor = Color(0xFFF59E0B)
                     )
                     if (timer.isActive) {
                         LiquidGlassChip(
-                            label = if (timer.isPaused) "Resume" else "Pause",
+                            label = if (timer.isPaused) "Lanjutkan" else "Jeda",
                             selected = true,
                             onClick = { LiveActivityManager.toggleTimerPause() },
                             accentColor = Color(0xFFF59E0B)
                         )
                         LiquidGlassChip(
-                            label = "Stop",
+                            label = "Hentikan",
                             selected = false,
                             onClick = { LiveActivityManager.stopTimer() },
                             accentColor = Color(0xFFEF4444)
@@ -126,7 +126,7 @@ fun LiveActivitiesScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     LiquidGlassButton(
-                        text = if (stopwatch.isRunning) "Pause" else if (stopwatch.isActive) "Resume" else "Start",
+                        text = if (stopwatch.isRunning) "Jeda" else if (stopwatch.isActive) "Lanjutkan" else "Mulai",
                         onClick = {
                             if (stopwatch.isRunning) LiveActivityManager.pauseStopwatch()
                             else LiveActivityManager.startOrResumeStopwatch()
@@ -136,7 +136,7 @@ fun LiveActivitiesScreen(
                     )
                     if (stopwatch.isActive) {
                         LiquidGlassButton(
-                            text = "Reset",
+                            text = "Atur Ulang",
                             onClick = { LiveActivityManager.resetStopwatch() },
                             primary = false,
                             modifier = Modifier.weight(1f)
@@ -146,31 +146,31 @@ fun LiveActivitiesScreen(
             }
         }
 
-        // Screen Recording, Battery, Audio status
+        // Pemantau Aktivitas Sistem
         item {
             LiquidGlassCard(accentColor = Color(0xFF22C55E)) {
-                Text("System Activity Monitors", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
+                Text("Pemantau Aktivitas Sistem", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "Screen Recording: ${if (recording.isRecording) "Recording (${recording.elapsedSeconds}s)" else "Idle — starts automatically when One UI Screen Recorder runs"}",
+                    text = "Rekam Layar: ${if (recording.isRecording) "Sedang merekam (${recording.elapsedSeconds}d)" else "Siaga — otomatis aktif saat Perekam Layar One UI berjalan"}",
                     fontSize = 13.sp,
                     color = palette.textSecondary
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "Battery: ${battery.levelPercent}% · ${if (battery.isCharging) "Charging" else "Discharging"}",
+                    text = "Baterai: ${battery.levelPercent}% · ${if (battery.isCharging) "Sedang Mengisi Daya" else "Menggunakan Baterai"}",
                     fontSize = 13.sp,
                     color = palette.textSecondary
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "Audio Activity: ${if (audio.isAudioActive) audio.modeLabel else "No active audio stream"}",
+                    text = "Aktivitas Audio: ${if (audio.isAudioActive) audio.modeLabel else "Tidak ada aliran audio aktif"}",
                     fontSize = 13.sp,
                     color = palette.textSecondary
                 )
                 Spacer(Modifier.height(14.dp))
                 LiquidGlassButton(
-                    text = "Preview Battery Banner in Island",
+                    text = "Pratinjau Spanduk Baterai di Island",
                     onClick = {
                         LiveActivityManager.updateBattery(
                             levelPercent = battery.levelPercent,

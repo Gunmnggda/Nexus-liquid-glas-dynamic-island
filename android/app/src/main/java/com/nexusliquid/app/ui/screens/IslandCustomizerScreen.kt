@@ -61,12 +61,12 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 
 private enum class CustomizerSection(val label: String) {
-    SIZE("Size"),
-    POSITION("Position"),
-    TRANSPARENCY("Transparency"),
+    SIZE("Ukuran"),
+    POSITION("Posisi & Kamera"),
+    TRANSPARENCY("Transparansi"),
     BLUR("Blur"),
-    COLOR("Color & Glow"),
-    ANIMATION("Animation")
+    COLOR("Warna & Glow"),
+    ANIMATION("Animasi")
 }
 
 private val BG_SWATCHES = listOf(0xFF0A1020L, 0xFF050609L, 0xFF1E0F1DL, 0xFF140E26L, 0xFF09152AL, 0xFF142138L)
@@ -81,7 +81,9 @@ fun IslandCustomizerScreen(
 ) {
     val palette = LocalLiquidGlassPalette.current
     val scope = rememberCoroutineScope()
+    val activeStack by LiveActivityManager.activeStack.collectAsState()
     val activeMode by LiveActivityManager.activeMode.collectAsState()
+    val stackedBack by LiveActivityManager.stackedBackModes.collectAsState()
     val history by LiveActivityManager.notificationHistory.collectAsState()
     var previewExpanded by remember { mutableStateOf(false) }
     var activeSection by remember { mutableStateOf(CustomizerSection.SIZE) }
@@ -90,15 +92,15 @@ fun IslandCustomizerScreen(
 
     Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Sticky Live Dynamic Island Preview Stage
+            // Panggung Pratinjau Dynamic Island
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp, vertical = 12.dp)
             ) {
                 LiquidGlassTopHeader(
-                    title = "Island Customizer",
-                    subtitle = "Live Samsung One UI capsule & glass refraction controls"
+                    title = "Kustomisasi Island",
+                    subtitle = "Atur ukuran, posisi kamera tengah & efek kaca secara langsung"
                 )
                 Spacer(Modifier.height(12.dp))
                 Box(
@@ -115,12 +117,14 @@ fun IslandCustomizerScreen(
                             )
                         )
                         .border(1.dp, Color.White.copy(alpha = 0.24f), RoundedCornerShape(24.dp))
-                        .padding(vertical = 22.dp, horizontal = 12.dp),
+                        .padding(vertical = 22.dp, horizontal = 10.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     LiquidGlassIslandOverlay(
                         settings = settings,
                         activeMode = activeMode,
+                        activeStack = activeStack,
+                        stackedBackModes = stackedBack,
                         notificationCount = history.size,
                         isExpanded = previewExpanded,
                         onToggleExpand = { previewExpanded = !previewExpanded },
@@ -129,6 +133,8 @@ fun IslandCustomizerScreen(
                             previewExpanded = false
                             LiveActivityManager.dismissCurrentPopupOnly()
                         },
+                        onSwapStack = { LiveActivityManager.swapToNextActivity() },
+                        onSelectStackActivity = { key -> LiveActivityManager.selectActivityByKey(key) },
                         onOpenNotificationCenter = {
                             previewExpanded = false
                             LiveActivityManager.openNotificationCenter()
@@ -154,7 +160,7 @@ fun IslandCustomizerScreen(
                 }
             }
 
-            // Glass Category Chips (A - F)
+            // Tab Kategori A - F
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -178,38 +184,38 @@ fun IslandCustomizerScreen(
                     LiquidGlassCard(accentColor = palette.accent) {
                         when (activeSection) {
                             CustomizerSection.SIZE -> {
-                                Text("Size & Shape", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
+                                Text("Ukuran & Bentuk Kapsul", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
                                 Spacer(Modifier.height(6.dp))
                                 GlassSliderControl(
-                                    label = "Width",
+                                    label = "Lebar Kapsul Mini",
                                     valueText = "${settings.capsuleWidthDp.toInt()} dp",
                                     value = settings.capsuleWidthDp,
-                                    valueRange = 120f..250f,
+                                    valueRange = 140f..260f,
                                     onValueChange = { v -> scope.launch { settingsManager.update { it.copy(capsuleWidthDp = v) } } }
                                 )
                                 GlassSliderControl(
-                                    label = "Height",
+                                    label = "Tinggi Kapsul Mini",
                                     valueText = "${settings.capsuleHeightDp.toInt()} dp",
                                     value = settings.capsuleHeightDp,
                                     valueRange = 28f..52f,
                                     onValueChange = { v -> scope.launch { settingsManager.update { it.copy(capsuleHeightDp = v) } } }
                                 )
                                 GlassSliderControl(
-                                    label = "Expanded Width",
+                                    label = "Lebar Saat Diperbesar",
                                     valueText = "${settings.expandedWidthDp.toInt()} dp",
                                     value = settings.expandedWidthDp,
                                     valueRange = 280f..380f,
                                     onValueChange = { v -> scope.launch { settingsManager.update { it.copy(expandedWidthDp = v) } } }
                                 )
                                 GlassSliderControl(
-                                    label = "Expanded Height",
+                                    label = "Tinggi Saat Diperbesar",
                                     valueText = "${settings.expandedHeightDp.toInt()} dp",
                                     value = settings.expandedHeightDp,
                                     valueRange = 120f..210f,
                                     onValueChange = { v -> scope.launch { settingsManager.update { it.copy(expandedHeightDp = v) } } }
                                 )
                                 GlassSliderControl(
-                                    label = "Corner Radius",
+                                    label = "Kelengkungan Sudut",
                                     valueText = "${settings.cornerRadiusDp.toInt()} dp",
                                     value = settings.cornerRadiusDp,
                                     valueRange = 12f..32f,
@@ -218,31 +224,46 @@ fun IslandCustomizerScreen(
                             }
 
                             CustomizerSection.POSITION -> {
-                                Text("Position & Samsung Cutout", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
+                                Text("Posisi & Kamera Depan Samsung", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
                                 Spacer(Modifier.height(6.dp))
+                                GlassSwitchRow(
+                                    title = "Hindari Kamera Tengah (Punch-Hole)",
+                                    subtitle = "Beri celah aman di tengah kapsul agar ikon & teks tidak tertutup kamera depan",
+                                    checked = settings.avoidCenterCameraCutout,
+                                    onCheckedChange = { v -> scope.launch { settingsManager.update { it.copy(avoidCenterCameraCutout = v) } } }
+                                )
+                                if (settings.avoidCenterCameraCutout) {
+                                    GlassSliderControl(
+                                        label = "Lebar Celah Kamera",
+                                        valueText = "${settings.cameraCutoutWidthDp.toInt()} dp",
+                                        value = settings.cameraCutoutWidthDp,
+                                        valueRange = 16f..52f,
+                                        onValueChange = { v -> scope.launch { settingsManager.update { it.copy(cameraCutoutWidthDp = v) } } }
+                                    )
+                                }
                                 GlassSliderControl(
-                                    label = "Position X",
+                                    label = "Geser Horizontal (X)",
                                     valueText = "${settings.offsetXdp.toInt()} dp",
                                     value = settings.offsetXdp,
                                     valueRange = -80f..80f,
                                     onValueChange = { v -> scope.launch { settingsManager.update { it.copy(offsetXdp = v) } } }
                                 )
                                 GlassSliderControl(
-                                    label = "Position Y",
+                                    label = "Geser Vertikal (Y)",
                                     valueText = "${settings.offsetYdp.toInt()} dp",
                                     value = settings.offsetYdp,
                                     valueRange = 0f..48f,
                                     onValueChange = { v -> scope.launch { settingsManager.update { it.copy(offsetYdp = v) } } }
                                 )
                                 GlassSliderControl(
-                                    label = "Status Bar Margin",
+                                    label = "Margin Status Bar",
                                     valueText = "${settings.statusBarMarginDp.toInt()} dp",
                                     value = settings.statusBarMarginDp,
                                     valueRange = 0f..24f,
                                     onValueChange = { v -> scope.launch { settingsManager.update { it.copy(statusBarMarginDp = v) } } }
                                 )
                                 GlassSliderControl(
-                                    label = "Punch-Hole Fine Alignment",
+                                    label = "Penyesuaian Halus Punch-Hole",
                                     valueText = "${settings.punchHoleOffsetDp.toInt()} dp",
                                     value = settings.punchHoleOffsetDp,
                                     valueRange = -36f..36f,
@@ -251,38 +272,38 @@ fun IslandCustomizerScreen(
                             }
 
                             CustomizerSection.TRANSPARENCY -> {
-                                Text("Transparency, Opacity & Border", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
+                                Text("Transparansi, Opasitas & Border", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
                                 Spacer(Modifier.height(6.dp))
                                 GlassSliderControl(
-                                    label = "Transparency",
+                                    label = "Transparansi Latar",
                                     valueText = "${(settings.backgroundAlpha * 100).toInt()}%",
                                     value = settings.backgroundAlpha,
                                     valueRange = 0.35f..0.98f,
                                     onValueChange = { v -> scope.launch { settingsManager.update { it.copy(backgroundAlpha = v) } } }
                                 )
                                 GlassSliderControl(
-                                    label = "Opacity",
+                                    label = "Opasitas Kaca",
                                     valueText = "${(settings.transparency * 100).toInt()}%",
                                     value = settings.transparency,
                                     valueRange = 0.45f..1.0f,
                                     onValueChange = { v -> scope.launch { settingsManager.update { it.copy(transparency = v) } } }
                                 )
                                 GlassSliderControl(
-                                    label = "Border Transparency",
+                                    label = "Transparansi Border",
                                     valueText = "${(settings.borderAlpha * 100).toInt()}%",
                                     value = settings.borderAlpha,
                                     valueRange = 0.10f..0.90f,
                                     onValueChange = { v -> scope.launch { settingsManager.update { it.copy(borderAlpha = v) } } }
                                 )
                                 GlassSliderControl(
-                                    label = "Border Intensity",
+                                    label = "Intensitas Cahaya Border",
                                     valueText = "${(settings.borderIntensity * 100).toInt()}%",
                                     value = settings.borderIntensity,
                                     valueRange = 0.25f..1.25f,
                                     onValueChange = { v -> scope.launch { settingsManager.update { it.copy(borderIntensity = v) } } }
                                 )
                                 GlassSliderControl(
-                                    label = "Glass Refraction Strength",
+                                    label = "Kekuatan Bias Kaca",
                                     valueText = "${(settings.glassStrength * 100).toInt()}%",
                                     value = settings.glassStrength,
                                     valueRange = 0.0f..1.0f,
@@ -291,31 +312,31 @@ fun IslandCustomizerScreen(
                             }
 
                             CustomizerSection.BLUR -> {
-                                Text("Glass Blur & Frost", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
+                                Text("Blur & Efek Kaca Buram", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
                                 Spacer(Modifier.height(6.dp))
                                 GlassSliderControl(
-                                    label = "Glass Blur",
+                                    label = "Blur Kaca Utama",
                                     valueText = "${settings.blurIntensityDp.toInt()} dp",
                                     value = settings.blurIntensityDp,
                                     valueRange = 0f..36f,
                                     onValueChange = { v -> scope.launch { settingsManager.update { it.copy(blurIntensityDp = v) } } }
                                 )
                                 GlassSliderControl(
-                                    label = "Frosted Glass Strength",
+                                    label = "Kekuatan Frosted Glass",
                                     valueText = "${(settings.frostedStrength * 100).toInt()}%",
                                     value = settings.frostedStrength,
                                     valueRange = 0.0f..1.0f,
                                     onValueChange = { v -> scope.launch { settingsManager.update { it.copy(frostedStrength = v) } } }
                                 )
                                 GlassSliderControl(
-                                    label = "Mini Capsule Blur",
+                                    label = "Blur Kapsul Mini",
                                     valueText = "${settings.miniBlurDp.toInt()} dp",
                                     value = settings.miniBlurDp,
                                     valueRange = 0f..36f,
                                     onValueChange = { v -> scope.launch { settingsManager.update { it.copy(miniBlurDp = v) } } }
                                 )
                                 GlassSliderControl(
-                                    label = "Expanded Panel Blur",
+                                    label = "Blur Panel Diperbesar",
                                     valueText = "${settings.expandedBlurDp.toInt()} dp",
                                     value = settings.expandedBlurDp,
                                     valueRange = 0f..36f,
@@ -324,81 +345,81 @@ fun IslandCustomizerScreen(
                             }
 
                             CustomizerSection.COLOR -> {
-                                Text("Color & Glow", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
+                                Text("Warna & Pendar Cahaya", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
                                 Spacer(Modifier.height(10.dp))
-                                Text("Background Color", fontSize = 12.sp, color = palette.textSecondary)
+                                Text("Warna Latar Kaca", fontSize = 12.sp, color = palette.textSecondary)
                                 Spacer(Modifier.height(6.dp))
                                 ColorSwatchRow(BG_SWATCHES, settings.backgroundColorHex, palette.accent) { hex ->
                                     scope.launch { settingsManager.update { it.copy(backgroundColorHex = hex) } }
                                 }
                                 Spacer(Modifier.height(12.dp))
-                                Text("Border Color", fontSize = 12.sp, color = palette.textSecondary)
+                                Text("Warna Garis Border", fontSize = 12.sp, color = palette.textSecondary)
                                 Spacer(Modifier.height(6.dp))
                                 ColorSwatchRow(BORDER_SWATCHES, settings.borderColorHex, palette.accent) { hex ->
                                     scope.launch { settingsManager.update { it.copy(borderColorHex = hex) } }
                                 }
                                 Spacer(Modifier.height(12.dp))
-                                Text("Glow Color", fontSize = 12.sp, color = palette.textSecondary)
+                                Text("Warna Pendar (Glow)", fontSize = 12.sp, color = palette.textSecondary)
                                 Spacer(Modifier.height(6.dp))
                                 ColorSwatchRow(GLOW_SWATCHES, settings.glowColorHex, palette.accent) { hex ->
                                     scope.launch { settingsManager.update { it.copy(glowColorHex = hex) } }
                                 }
                                 Spacer(Modifier.height(10.dp))
                                 GlassSliderControl(
-                                    label = "Glow Intensity",
+                                    label = "Intensitas Glow",
                                     valueText = "${(settings.glowIntensity * 100).toInt()}%",
                                     value = settings.glowIntensity,
                                     valueRange = 0.0f..1.0f,
                                     onValueChange = { v -> scope.launch { settingsManager.update { it.copy(glowIntensity = v) } } }
                                 )
                                 GlassSwitchRow(
-                                    title = "Adaptive App Glow",
-                                    subtitle = "Tint glow dynamically to incoming app colors",
+                                    title = "Glow Adaptif Warna Aplikasi",
+                                    subtitle = "Sesuaikan pendar cahaya otomatis mengikuti warna aplikasi masuk",
                                     checked = settings.adaptiveGlowFromApp,
                                     onCheckedChange = { v -> scope.launch { settingsManager.update { it.copy(adaptiveGlowFromApp = v) } } }
                                 )
                             }
 
                             CustomizerSection.ANIMATION -> {
-                                Text("Animation Physics", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
+                                Text("Fisika & Kehalusan Animasi", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
                                 Spacer(Modifier.height(6.dp))
                                 GlassSliderControl(
-                                    label = "Animation Speed",
+                                    label = "Kecepatan Animasi",
                                     valueText = String.format(Locale.US, "%.1fx", settings.animationSpeedMultiplier),
                                     value = settings.animationSpeedMultiplier,
                                     valueRange = 0.6f..1.8f,
                                     onValueChange = { v -> scope.launch { settingsManager.update { it.copy(animationSpeedMultiplier = v) } } }
                                 )
                                 GlassSliderControl(
-                                    label = "Spring Bounce (Damping)",
+                                    label = "Pantulan Pegas (Damping)",
                                     valueText = String.format(Locale.US, "%.2f", settings.springDamping),
                                     value = settings.springDamping,
                                     valueRange = 0.45f..0.95f,
                                     onValueChange = { v -> scope.launch { settingsManager.update { it.copy(springDamping = v) } } }
                                 )
                                 GlassSliderControl(
-                                    label = "Fade Transition",
+                                    label = "Durasi Transisi Pudar",
                                     valueText = "${settings.fadeDurationMs} ms",
                                     value = settings.fadeDurationMs.toFloat(),
                                     valueRange = 80f..360f,
                                     onValueChange = { v -> scope.launch { settingsManager.update { it.copy(fadeDurationMs = v.toInt()) } } }
                                 )
                                 GlassSliderControl(
-                                    label = "Collapse Speed",
+                                    label = "Kecepatan Menyusut",
                                     valueText = String.format(Locale.US, "%.1fx", settings.collapseSpeedMultiplier),
                                     value = settings.collapseSpeedMultiplier,
                                     valueRange = 0.6f..1.8f,
                                     onValueChange = { v -> scope.launch { settingsManager.update { it.copy(collapseSpeedMultiplier = v) } } }
                                 )
                                 GlassSliderControl(
-                                    label = "Animation Intensity",
+                                    label = "Intensitas Animasi",
                                     valueText = "${(settings.animationIntensity * 100).toInt()}%",
                                     value = settings.animationIntensity,
                                     valueRange = 0.5f..1.5f,
                                     onValueChange = { v -> scope.launch { settingsManager.update { it.copy(animationIntensity = v) } } }
                                 )
                                 Spacer(Modifier.height(8.dp))
-                                Text("Expand Curve", fontSize = 12.sp, color = palette.textSecondary)
+                                Text("Kurva Ekspansi", fontSize = 12.sp, color = palette.textSecondary)
                                 Spacer(Modifier.height(6.dp))
                                 FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -413,7 +434,7 @@ fun IslandCustomizerScreen(
                                     }
                                 }
                                 Spacer(Modifier.height(10.dp))
-                                Text("Notification Animation", fontSize = 12.sp, color = palette.textSecondary)
+                                Text("Animasi Notifikasi", fontSize = 12.sp, color = palette.textSecondary)
                                 Spacer(Modifier.height(6.dp))
                                 FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -432,7 +453,7 @@ fun IslandCustomizerScreen(
                     }
                 }
 
-                // Liquid Glass Action Buttons
+                // Tombol Aksi
                 item {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -446,11 +467,11 @@ fun IslandCustomizerScreen(
                             modifier = Modifier.weight(1f)
                         )
                         LiquidGlassButton(
-                            text = "Save Preset",
+                            text = "Simpan",
                             onClick = {
                                 scope.launch {
                                     settingsManager.saveCustomPresetSnapshot()
-                                    statusBanner = "Custom preset saved to DataStore"
+                                    statusBanner = "Preset kustom berhasil disimpan"
                                 }
                             },
                             primary = false,
@@ -458,8 +479,8 @@ fun IslandCustomizerScreen(
                             modifier = Modifier.weight(1f)
                         )
                         LiquidGlassButton(
-                            text = "Apply",
-                            onClick = { statusBanner = "Changes synced to live overlay" },
+                            text = "Terapkan",
+                            onClick = { statusBanner = "Perubahan disinkronkan ke overlay aktif" },
                             primary = true,
                             icon = Icons.Rounded.Check,
                             modifier = Modifier.weight(1f)
@@ -471,16 +492,16 @@ fun IslandCustomizerScreen(
 
         LiquidGlassDialog(
             visible = showResetDialog,
-            title = "Reset Dynamic Island Defaults?",
-            message = "All size, Samsung cutout alignment, blur, border intensity, and animation sliders will return to factory Liquid Glass presets.",
+            title = "Reset Pengaturan Dynamic Island?",
+            message = "Semua ukuran, posisi kamera Samsung, blur, transparansi, dan pengaturan animasi akan dikembalikan ke bawaan pabrik.",
             confirmLabel = "Reset",
-            dismissLabel = "Keep Current",
+            dismissLabel = "Pertahankan",
             accentColor = palette.accent,
             onConfirm = {
                 showResetDialog = false
                 scope.launch {
                     settingsManager.resetDefaults()
-                    statusBanner = "Settings reset to factory defaults"
+                    statusBanner = "Pengaturan dikembalikan ke bawaan pabrik"
                 }
             },
             onDismiss = { showResetDialog = false }

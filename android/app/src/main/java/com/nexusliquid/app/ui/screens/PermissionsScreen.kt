@@ -10,9 +10,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -34,6 +40,7 @@ fun PermissionsScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    var adbCopied by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier
@@ -44,28 +51,30 @@ fun PermissionsScreen(
     ) {
         item {
             LiquidGlassTopHeader(
-                title = "Permissions Guide",
-                subtitle = "Minimal permissions — no Accessibility Service or Root",
+                title = "Panduan Izin",
+                subtitle = "Izin minimal — tanpa Layanan Aksesibilitas atau Root",
                 onBack = onBack
             )
         }
 
         item {
             PermissionActionCard(
-                title = "1. Display Over Other Apps",
+                title = "1. Tampil di Atas Aplikasi Lain",
                 granted = permissionSnapshot.overlayGranted,
-                description = "Required to render the Liquid Glass Dynamic Island above One UI status bar and apps.",
-                buttonLabel = if (permissionSnapshot.overlayGranted) "Granted — Review" else "Grant Overlay Access",
+                statusText = if (permissionSnapshot.overlayGranted) "Aktif" else "Wajib",
+                description = "Diperlukan untuk menampilkan kapsul Dynamic Island Liquid Glass di atas bilah status One UI dan aplikasi lain.",
+                buttonLabel = if (permissionSnapshot.overlayGranted) "Aktif — Periksa Izin" else "Aktifkan Izin Overlay",
                 onClick = { PermissionManager.openOverlaySettings(context) }
             )
         }
 
         item {
             PermissionActionCard(
-                title = "2. Notification Access",
+                title = "2. Akses Notifikasi",
                 granted = permissionSnapshot.notificationAccessGranted,
-                description = "Required so NotificationListenerService and MediaSessionManager receive live alerts & music locally.",
-                buttonLabel = if (permissionSnapshot.notificationAccessGranted) "Granted — Review" else "Enable Notification Access",
+                statusText = if (permissionSnapshot.notificationAccessGranted) "Aktif" else "Wajib",
+                description = "Diperlukan agar NotificationListenerService dan MediaSessionManager dapat membaca notifikasi & musik secara lokal.",
+                buttonLabel = if (permissionSnapshot.notificationAccessGranted) "Aktif — Periksa Izin" else "Aktifkan Akses Notifikasi",
                 onClick = { PermissionManager.openNotificationListenerSettings(context) }
             )
         }
@@ -73,10 +82,11 @@ fun PermissionsScreen(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             item {
                 PermissionActionCard(
-                    title = "3. Foreground Service Notification (Android 13+)",
+                    title = "3. Notifikasi Layanan Latar (Android 13+)",
                     granted = permissionSnapshot.postNotificationsGranted,
-                    description = "Keeps the Dynamic Island Foreground Service compliant with Android 13+ background rules.",
-                    buttonLabel = if (permissionSnapshot.postNotificationsGranted) "Granted" else "Allow Notification",
+                    statusText = if (permissionSnapshot.postNotificationsGranted) "Aktif" else "Wajib",
+                    description = "Menjaga layanan Foreground Dynamic Island tetap stabil sesuai aturan Android 13 ke atas.",
+                    buttonLabel = if (permissionSnapshot.postNotificationsGranted) "Diizinkan" else "Izinkan Notifikasi",
                     onClick = onRequestPostNotifications
                 )
             }
@@ -84,12 +94,75 @@ fun PermissionsScreen(
 
         item {
             PermissionActionCard(
-                title = "4. Samsung One UI Battery Unrestricted (Recommended)",
+                title = "4. Baterai Tanpa Pembatasan One UI (Disarankan)",
                 granted = permissionSnapshot.batteryOptimizationIgnored,
-                description = "Prevents Samsung One UI Device Care from sleeping NEXUS LIQUID so pop-ups fire immediately.",
-                buttonLabel = if (permissionSnapshot.batteryOptimizationIgnored) "Unrestricted" else "Set Unrestricted",
+                statusText = if (permissionSnapshot.batteryOptimizationIgnored) "Optimal" else "Disarankan",
+                description = "Mencegah Samsung Device Care menidurkan layanan NEXUS LIQUID agar pop-up notifikasi dan musik langsung merespons.",
+                buttonLabel = if (permissionSnapshot.batteryOptimizationIgnored) "Tidak Dibatasi" else "Atur Tanpa Pembatasan",
                 onClick = { PermissionManager.openBatteryOptimizationSettings(context) }
             )
+        }
+
+        item {
+            val adbGranted = permissionSnapshot.writeSecureSettingsGranted
+            val adbColor = if (adbGranted) Color(0xFF10B981) else Color(0xFF38BDF8)
+            val palette = LocalLiquidGlassPalette.current
+
+            LiquidGlassCard(accentColor = adbColor) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "5. Blokir Pop-up Bawaan Sistem (ADB Opsional)",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = palette.textPrimary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = if (adbGranted) "Aktif" else "Opsional",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = adbColor
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "Izin WRITE_SECURE_SETTINGS memungkinkan NEXUS LIQUID mematikan banner mengambang bawaan Samsung secara otomatis tanpa menghilangkan riwayat di panel tarik.",
+                    fontSize = 13.sp,
+                    color = palette.textSecondary
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = PermissionManager.ADB_HEADS_UP_COMMAND,
+                    fontSize = 11.sp,
+                    color = adbColor
+                )
+                Spacer(Modifier.height(14.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    LiquidGlassButton(
+                        text = if (adbCopied) "Perintah Tersalin" else "Salin Perintah ADB",
+                        onClick = {
+                            PermissionManager.copyAdbCommand(context)
+                            adbCopied = true
+                        },
+                        primary = !adbGranted,
+                        icon = Icons.Rounded.ContentCopy,
+                        accentColor = adbColor,
+                        modifier = Modifier.weight(1f)
+                    )
+                    LiquidGlassButton(
+                        text = "Notifikasi Samsung",
+                        onClick = { PermissionManager.openSamsungBriefPopupSettings(context) },
+                        primary = false,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
         }
     }
 }
@@ -98,6 +171,7 @@ fun PermissionsScreen(
 private fun PermissionActionCard(
     title: String,
     granted: Boolean,
+    statusText: String,
     description: String,
     buttonLabel: String,
     onClick: () -> Unit
@@ -118,7 +192,7 @@ private fun PermissionActionCard(
                 modifier = Modifier.weight(1f)
             )
             Text(
-                text = if (granted) "Granted" else "Required",
+                text = statusText,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = statusColor

@@ -1,7 +1,6 @@
 package com.nexusliquid.app.service
 
 import android.app.Notification
-import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
@@ -10,11 +9,13 @@ import android.graphics.drawable.Icon
 import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import android.util.LruCache
 import com.nexusliquid.app.live.LiveActivityManager
 import com.nexusliquid.app.model.IslandSettings
 import com.nexusliquid.app.model.NotificationActionItem
 import com.nexusliquid.app.model.NotificationItem
 import com.nexusliquid.app.model.NotificationPriorityFilter
+import com.nexusliquid.app.permissions.PermissionManager
 import com.nexusliquid.app.settings.SettingsManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,16 +25,17 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * Non-destructive NotificationListenerService.
- * Never removes notifications automatically on arrival; original notifications remain
- * intact in Samsung's Notification Panel. Notifications are only removed if the user
- * explicitly taps Clear/Dismiss inside the Liquid Glass Notification Center.
+ * NotificationListenerService untuk NEXUS LIQUID.
+ * - Jika izin WRITE_SECURE_SETTINGS aktif: heads-up sistem dimatikan non-destruktif sehingga panel Samsung tetap utuh tanpa pop-up ganda.
+ * - Jika izin ADB belum aktif dan mode pengalih instan menyala: pop-up sistem yang masuk akan langsung dialihkan ke Pusat Notifikasi Liquid Glass agar tidak muncul pop-up ganda di atas layar.
  */
 class NexusNotificationListener : NotificationListenerService() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private lateinit var settingsManager: SettingsManager
     private val recentSignatures = LinkedHashMap<String, Long>(32, 0.75f, true)
+    private val locallySuppressedKeys = LinkedHashMap<String, Long>(32, 0.75f, true)
+    private val appIconCache = LruCache<String, Bitmap>(32)
 
     override fun onCreate() {
         super.onCreate()
@@ -72,7 +74,7 @@ class NexusNotificationListener : NotificationListenerService() {
         sbn ?: return
         if (sbn.packageName == packageName) return
 
-        // Detect Samsung One UI or Android SystemUI Screen Recording live activity
+        // Deteksi aktivitas Perekaman Layar Samsung One UI / Android SystemUI
         if (inspectSystemRecording(sbn, isRemoved = false)) {
             return
         }
@@ -87,12 +89,13 @@ class NexusNotificationListener : NotificationListenerService() {
 
             val item = parseNotificationItem(sbn, settings) ?: return@launch
 
-            // Deduplicate rapid double-posts from WhatsApp / Telegram / One UI
+            // Cegah duplikasi kilat dari WhatsApp / Telegram / Instagram / One UI
             val signature = "${sbn.packageName}|${item.senderName}|${item.messageBody}"
             val now = System.currentTimeMillis()
             val lastSeen = recentSignatures[signature]
             if (lastSeen != null && (now - lastSeen) < 1800L) {
                 LiveActivityManager.upsertNotificationInCenter(item)
+                maybeSuppressNativeHeadsUp(sbn, notification, settings, allowCancelPopup = true)
                 return@launch
             }
             recentSignatures[signature] = now
@@ -101,8 +104,6 @@ class NexusNotificationListener : NotificationListenerService() {
                 if (oldestKey != null) recentSignatures.remove(oldestKey)
             }
 
-            // Show Liquid Glass Pop-up & store in Liquid Glass Notification Center
-            // NEVER auto-dismiss original notification from Samsung panel!
             val showPopup = settings.showNotificationPreview &&
                 settings.enabledAppPackages.contains(sbn.packageName) &&
                 passesPriorityFilter(item.importance, settings.priorityFilter)
@@ -110,16 +111,65 @@ class NexusNotificationListener : NotificationListenerService() {
             LiveActivityManager.postNotification(
                 item = item,
                 autoDismissSeconds = settings.notificationDurationSec,
-                showPopup = showPopup
+                showPopup = showPopup,
+                autoExpandPopup = settings.autoExpandNotificationPopup
             )
+
+            if (showPopup) {
+                maybeSuppressNativeHeadsUp(sbn, notification, settings, allowCancelPopup = true)
+            }
         }
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {
         sbn ?: return
         if (inspectSystemRecording(sbn, isRemoved = true)) return
-        // Mirror removal when user clears a notification from Samsung's native panel
+
+        // Jika penghapusan dipicu oleh pengalih pop-up bawaan kami sendiri, pertahankan di Pusat Notifikasi Liquid Glass!
+        val suppressedAt = locallySuppressedKeys.remove(sbn.key)
+        if (suppressedAt != null && (System.currentTimeMillis() - suppressedAt) < 8000L) {
+            return
+        }
+
         LiveActivityManager.removeNotificationByKey(sbn.key)
+    }
+
+    private fun maybeSuppressNativeHeadsUp(
+        sbn: StatusBarNotification,
+        notification: Notification,
+        settings: IslandSettings,
+        allowCancelPopup: Boolean
+    ) {
+        if (!allowCancelPopup || !settings.suppressSystemHeadsUp) return
+
+        // Jika WRITE_SECURE_SETTINGS aktif, heads-up sistem sudah dimatikan secara global oleh DynamicIslandService;
+        // panel notifikasi Samsung tetap utuh dan tidak perlu cancelNotification.
+        val perms = PermissionManager.snapshot(applicationContext)
+        if (perms.writeSecureSettingsGranted && !perms.systemHeadsUpEnabled) {
+            return
+        }
+
+        // Mode Pengalih Instan Tanpa PC: hentikan pop-up mengambang bawaan hanya untuk peringatan yang bisa dihapus
+        // (jangan pernah sentuh panggilan telepon, alarm, atau notifikasi sistem/ongoing).
+        if (!settings.instantReplaceHeadsUpWithoutAdb) return
+        if (!sbn.isClearable) return
+        if ((notification.flags and Notification.FLAG_ONGOING_EVENT) != 0) return
+        val category = notification.category
+        if (category == Notification.CATEGORY_CALL ||
+            category == Notification.CATEGORY_ALARM ||
+            category == Notification.CATEGORY_SYSTEM ||
+            category == Notification.CATEGORY_PROGRESS ||
+            category == Notification.CATEGORY_SERVICE
+        ) {
+            return
+        }
+
+        locallySuppressedKeys[sbn.key] = System.currentTimeMillis()
+        if (locallySuppressedKeys.size > 60) {
+            val oldest = locallySuppressedKeys.keys.firstOrNull()
+            if (oldest != null) locallySuppressedKeys.remove(oldest)
+        }
+        runCatching { cancelNotification(sbn.key) }
     }
 
     private fun parseNotificationItem(
@@ -148,9 +198,9 @@ class NexusNotificationListener : NotificationListenerService() {
         if (title.isBlank() && rawBody.isBlank()) return null
 
         val body = if (settings.hideNotificationContent) {
-            "Notification preview hidden"
+            "Isi pesan disembunyikan"
         } else {
-            rawBody.ifBlank { "Tap to open" }
+            rawBody.ifBlank { "Ketuk untuk membuka" }
         }
 
         val appIconBitmap = loadAppIconBitmap(sbn.packageName)
@@ -189,7 +239,7 @@ class NexusNotificationListener : NotificationListenerService() {
             pkg == "com.sec.android.app.screenrecorder"
         val isSystemUiRecorder = pkg == "com.android.systemui" &&
             (sbn.tag?.contains("record", ignoreCase = true) == true ||
-                sbn.notification.extras.getCharSequence(Notification.EXTRA_TITLE)
+                sbn.notification.extras?.getCharSequence(Notification.EXTRA_TITLE)
                     ?.toString()?.contains("record", ignoreCase = true) == true)
 
         if (!isSamsungRecorder && !isSystemUiRecorder) return false
@@ -232,8 +282,11 @@ class NexusNotificationListener : NotificationListenerService() {
     }
 
     private fun loadAppIconBitmap(packageName: String): Bitmap? {
+        appIconCache.get(packageName)?.let { return it }
         return runCatching {
-            drawableToBitmap(packageManager.getApplicationIcon(packageName), 96)
+            val bmp = drawableToBitmap(packageManager.getApplicationIcon(packageName), 96)
+            appIconCache.put(packageName, bmp)
+            bmp
         }.getOrNull()
     }
 
@@ -247,7 +300,15 @@ class NexusNotificationListener : NotificationListenerService() {
 
     private fun drawableToBitmap(drawable: Drawable, sizePx: Int): Bitmap {
         if (drawable is BitmapDrawable && drawable.bitmap != null) {
-            return Bitmap.createScaledBitmap(drawable.bitmap, sizePx, sizePx, true)
+            val src = drawable.bitmap
+            val safe = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && src.config == Bitmap.Config.HARDWARE) {
+                src.copy(Bitmap.Config.ARGB_8888, false)
+            } else {
+                src
+            }
+            if (safe != null) {
+                return Bitmap.createScaledBitmap(safe, sizePx, sizePx, true)
+            }
         }
         val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)

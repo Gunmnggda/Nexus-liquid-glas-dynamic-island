@@ -45,18 +45,22 @@ fun PrivacyScreen(
     ) {
         item {
             LiquidGlassTopHeader(
-                title = "Privacy & Notification Safety",
-                subtitle = "Non-destructive Samsung One UI notification handling",
+                title = "Privasi & Keamanan Notifikasi",
+                subtitle = "Penanganan notifikasi Samsung One UI tanpa menghapus riwayat",
                 onBack = onBack
             )
         }
 
         item {
             LiquidGlassCard(accentColor = palette.accent) {
-                Text("Non-Destructive Notification Architecture", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
+                Text(
+                    text = "Arsitektur Notifikasi Tanpa Hapus Paksa",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = palette.textPrimary
+                )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "NEXUS LIQUID never deletes notifications automatically and never modifies Samsung SystemUI or Quick Settings. Every notification remains safely stored in your Samsung Notification Panel unless you manually clear it inside the Liquid Glass Notification Center.",
+                    text = "NEXUS LIQUID tidak memodifikasi SystemUI Samsung secara ilegal dan tidak mengganggu Quick Settings. Seluruh pesan tetap terjaga di Pusat Notifikasi Liquid Glass maupun panel notifikasi Samsung Anda.",
                     fontSize = 13.sp,
                     color = palette.textSecondary
                 )
@@ -65,10 +69,14 @@ fun PrivacyScreen(
 
         item {
             LiquidGlassCard(accentColor = palette.accent) {
-                Text("100% On-Device Processing", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
+                Text(
+                    text = "100% Diproses di Perangkat",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = palette.textPrimary
+                )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "NEXUS LIQUID has no INTERNET permission in AndroidManifest.xml. All notifications, sender avatars, and media metadata stay strictly in local device memory.",
+                    text = "NEXUS LIQUID tidak memiliki izin INTERNET di AndroidManifest.xml. Seluruh isi notifikasi, foto pengirim, dan info pemutar musik hanya diproses secara lokal di memori perangkat Anda.",
                     fontSize = 13.sp,
                     color = palette.textSecondary
                 )
@@ -78,8 +86,8 @@ fun PrivacyScreen(
         item {
             LiquidGlassCard(accentColor = palette.accent) {
                 GlassSwitchRow(
-                    title = "Hide Notification Content",
-                    subtitle = "Mask message body & sender photo in pop-ups and Notification Center until you open the app",
+                    title = "Sembunyikan Isi Notifikasi",
+                    subtitle = "Samarkan isi pesan & pengirim di pop-up serta Pusat Notifikasi sampai aplikasi dibuka",
                     checked = settings.hideNotificationContent,
                     onCheckedChange = { v ->
                         scope.launch { settingsManager.update { it.copy(hideNotificationContent = v) } }
@@ -90,16 +98,20 @@ fun PrivacyScreen(
 
         item {
             LiquidGlassCard(accentColor = palette.accent) {
-                Text("Prevent Duplicate Heads-Up Pop-ups on Samsung", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
+                Text(
+                    text = "Cegah Pop-up Ganda di Samsung One UI",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = palette.textPrimary
+                )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "To keep notifications in Samsung's Notification Panel while avoiding double floating pop-up banners:\n\n1. Open Samsung Settings -> Notifications -> Notification pop-up style.\n2. Disable Brief pop-ups / Edge lighting for apps previewed via NEXUS LIQUID.\n3. Do NOT turn off app notifications globally — keeping them enabled preserves full history in your Samsung panel and Quick Settings.",
+                    text = "Agar notifikasi tetap ada di panel Samsung namun pop-up mengambang bawaan tidak muncul ganda:\n\n1. Aktifkan 'Matikan Pop-up Notifikasi Bawaan' di tab Notifikasi (atau berikan izin ADB opsional).\n2. Anda juga dapat membuka Pengaturan Notifikasi Samsung -> Gaya pop-up notifikasi untuk memilih gaya Ringkas/Mati per aplikasi tanpa mematikan riwayat panel.",
                     fontSize = 13.sp,
                     color = palette.textSecondary
                 )
                 Spacer(Modifier.height(14.dp))
                 LiquidGlassButton(
-                    text = "Open Samsung Notification Settings",
+                    text = "Buka Pengaturan Notifikasi Samsung",
                     onClick = { PermissionManager.openSamsungBriefPopupSettings(context) },
                     primary = false,
                     modifier = Modifier.fillMaxWidth()

@@ -2,7 +2,6 @@ package com.nexusliquid.app.media
 
 import android.content.ComponentName
 import android.content.Context
-import android.content.pm.PackageManager
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.media.MediaMetadata
@@ -160,7 +159,7 @@ class MediaSessionManager(private val context: Context) {
 
         val title = metadata.getString(MediaMetadata.METADATA_KEY_TITLE)
             ?: metadata.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
-            ?: "Unknown Track"
+            ?: "Lagu Tidak Diketahui"
         val artist = metadata.getString(MediaMetadata.METADATA_KEY_ARTIST)
             ?: metadata.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
             ?: resolveAppLabel(controller.packageName)
@@ -230,14 +229,14 @@ class MediaSessionManager(private val context: Context) {
     }
 
     private fun detectAudioOutputDevice(): String {
-        val manager = audioManager ?: return "Phone Speaker"
+        val manager = audioManager ?: return "Speaker Ponsel"
         val devices = manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
         val bluetooth = devices.firstOrNull {
             it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
                 (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && it.type == AudioDeviceInfo.TYPE_BLE_HEADSET)
         }
         if (bluetooth != null) {
-            return bluetooth.productName?.toString()?.takeIf { it.isNotBlank() } ?: "Bluetooth Audio"
+            return bluetooth.productName?.toString()?.takeIf { it.isNotBlank() } ?: "Audio Bluetooth"
         }
         val wired = devices.firstOrNull {
             it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
@@ -245,8 +244,8 @@ class MediaSessionManager(private val context: Context) {
                 it.type == AudioDeviceInfo.TYPE_USB_HEADSET
         }
         if (wired != null) {
-            return wired.productName?.toString()?.takeIf { it.isNotBlank() } ?: "Wired Headset"
+            return wired.productName?.toString()?.takeIf { it.isNotBlank() } ?: "Headset Kabel"
         }
-        return "Galaxy Speaker"
+        return "Speaker Galaxy"
     }
 }

@@ -4,36 +4,36 @@ import android.app.PendingIntent
 import android.graphics.Bitmap
 
 enum class DesignPreset(val displayName: String, val subtitle: String) {
-    IOS_INSPIRED("iOS Inspired", "Obsidian smoked glass with razor-sharp specular edge"),
-    ULTRA_MINIMAL("Ultra Minimal", "Sleek frameless glass capsule shaped around punch-hole"),
-    PREMIUM_FROSTED("Premium Frosted", "Balanced Liquid Glass diffusion with adaptive glow"),
-    NEON_GLASS("Neon Glass", "High-luminance prism edge with atmospheric bloom")
+    IOS_INSPIRED("Gaya iOS", "Kaca obsidian gelap dengan kilau tepi tajam"),
+    ULTRA_MINIMAL("Ultra Minimal", "Kapsul kaca tipis yang menyatu dengan kamera layar"),
+    PREMIUM_FROSTED("Frosted Premium", "Difusi Liquid Glass seimbang dengan pendar cahaya adaptif"),
+    NEON_GLASS("Kaca Neon", "Tepi prisma bercahaya tinggi dengan pendar atmosferik")
 }
 
 enum class GlassThemeMode(val displayName: String, val subtitle: String) {
-    PURE_LIQUID_GLASS("Pure Liquid Glass", "Deep obsidian glass with crystal icy highlights"),
-    PURPLE_GLASS("Purple Glass", "Cosmic amethyst depth with soft violet refraction"),
-    PINK_GLASS("Pink Glass", "Velvet rose quartz glass with luminous magenta rim"),
-    BLUE_GLASS("Blue Glass", "Abyssal sapphire depth with electric cerulean glow"),
-    CRYSTAL_GLASS("Crystal Glass", "High-clarity diamond frost with prismatic sheen")
+    PURE_LIQUID_GLASS("Kaca Cair Murni", "Kaca obsidian gelap dengan kilau es kristal"),
+    PURPLE_GLASS("Kaca Ungu", "Kedalaman ametis kosmik dengan bias ungu lembut"),
+    PINK_GLASS("Kaca Merah Muda", "Kaca kuarsa mawar dengan tepi magenta bercahaya"),
+    BLUE_GLASS("Kaca Biru", "Kedalaman safir biru dengan pendar elektrik lembut"),
+    CRYSTAL_GLASS("Kaca Kristal", "Kejernihan berlian tinggi dengan pantulan prismatik")
 }
 
 enum class NotificationPriorityFilter(val displayName: String) {
-    ALL("All Notifications"),
-    HIGH_AND_DEFAULT("Default & High Priority"),
-    IMPORTANT_ONLY("High / Urgent Only")
+    ALL("Semua Notifikasi"),
+    HIGH_AND_DEFAULT("Prioritas Normal & Tinggi"),
+    IMPORTANT_ONLY("Hanya Penting / Mendesak")
 }
 
 enum class NotificationAnimStyle(val displayName: String) {
-    SPRING_MORPH("Spring Morph"),
-    FADE_SLIDE("Fade & Slide"),
-    GLOW_PULSE("Liquid Glow Pulse")
+    SPRING_MORPH("Morfing Pegas"),
+    FADE_SLIDE("Geser & Pudar"),
+    GLOW_PULSE("Denyut Cahaya")
 }
 
 enum class ExpandAnimationStyle(val displayName: String) {
-    SPRING("Spring Physics"),
-    SMOOTH_EASE("Smooth Ease"),
-    SNAPPY("Snappy Pop")
+    SPRING("Fisika Pegas"),
+    SMOOTH_EASE("Halus Alami"),
+    SNAPPY("Cepat & Responsif")
 }
 
 data class IslandSettings(
@@ -42,40 +42,42 @@ data class IslandSettings(
     val designPreset: DesignPreset = DesignPreset.PREMIUM_FROSTED,
     val glassTheme: GlassThemeMode = GlassThemeMode.PURE_LIQUID_GLASS,
 
-    // A. Size & Shape
-    val capsuleWidthDp: Float = 184f,
+    // A. Ukuran & Bentuk
+    val capsuleWidthDp: Float = 204f,
     val capsuleHeightDp: Float = 36f,
     val expandedWidthDp: Float = 356f,
-    val expandedHeightDp: Float = 152f,
+    val expandedHeightDp: Float = 156f,
     val cornerRadiusDp: Float = 24f,
 
-    // B. Position & Samsung Cutout
+    // B. Posisi & Kamera Samsung Cutout
     val offsetXdp: Float = 0f,
-    val offsetYdp: Float = 8f,
+    val offsetYdp: Float = 6f,
     val statusBarMarginDp: Float = 4f,
     val punchHoleOffsetDp: Float = 0f,
+    val avoidCenterCameraCutout: Boolean = true,
+    val cameraCutoutWidthDp: Float = 32f,
 
-    // C. Transparency, Opacity & Border Intensity
-    val backgroundAlpha: Float = 0.68f,
-    val transparency: Float = 0.88f,
-    val borderAlpha: Float = 0.45f,
-    val borderIntensity: Float = 0.72f,
-    val glassStrength: Float = 0.80f,
+    // C. Transparansi, Opasitas & Border
+    val backgroundAlpha: Float = 0.72f,
+    val transparency: Float = 0.90f,
+    val borderAlpha: Float = 0.48f,
+    val borderIntensity: Float = 0.75f,
+    val glassStrength: Float = 0.82f,
 
-    // D. Blur & Frosted Glass
+    // D. Blur & Kaca Buram
     val blurIntensityDp: Float = 26f,
-    val frostedStrength: Float = 0.75f,
+    val frostedStrength: Float = 0.78f,
     val miniBlurDp: Float = 22f,
     val expandedBlurDp: Float = 30f,
 
-    // E. Color & Glow
+    // E. Warna & Glow
     val backgroundColorHex: Long = 0xFF0A1020,
     val borderColorHex: Long = 0xFFFFFFFF,
     val glowColorHex: Long = 0xFF38BDF8,
-    val glowIntensity: Float = 0.68f,
+    val glowIntensity: Float = 0.70f,
     val adaptiveGlowFromApp: Boolean = true,
 
-    // F. Animation
+    // F. Animasi
     val animationSpeedMultiplier: Float = 1.0f,
     val springDamping: Float = 0.76f,
     val fadeDurationMs: Int = 180,
@@ -84,15 +86,18 @@ data class IslandSettings(
     val animationIntensity: Float = 1.0f,
     val notificationAnimStyle: NotificationAnimStyle = NotificationAnimStyle.SPRING_MORPH,
 
-    // Notification & Privacy
+    // Notifikasi, Blokir Pop-up Bawaan & Privasi
     val notificationDurationSec: Float = 5.0f,
     val hideNotificationContent: Boolean = false,
     val iconOnlyMode: Boolean = false,
     val showNotificationPreview: Boolean = true,
+    val autoExpandNotificationPopup: Boolean = true,
+    val suppressSystemHeadsUp: Boolean = true,
+    val instantReplaceHeadsUpWithoutAdb: Boolean = true,
     val priorityFilter: NotificationPriorityFilter = NotificationPriorityFilter.ALL,
     val enabledAppPackages: Set<String> = DEFAULT_ENABLED_PACKAGES,
 
-    // Saved User Custom Preset Flag
+    // Flag Preset Kustom Tersimpan
     val hasSavedCustomPreset: Boolean = false
 ) {
     companion object {
@@ -142,7 +147,7 @@ data class MediaState(
     val albumArt: Bitmap? = null,
     val durationMs: Long = 0L,
     val positionMs: Long = 0L,
-    val audioOutputDevice: String = "Phone Speaker",
+    val audioOutputDevice: String = "Speaker Ponsel",
     val accentColorHex: Long = 0xFF38BDF8
 )
 
@@ -172,21 +177,55 @@ data class StopwatchState(
 data class BatteryState(
     val levelPercent: Int = 85,
     val isCharging: Boolean = false,
-    val showBannerUntilMs: Long = 0L
+    val showBanner: Boolean = false
 )
 
 data class AudioActivityState(
     val isAudioActive: Boolean = false,
-    val modeLabel: String = "Audio Output"
+    val modeLabel: String = "Audio Aktif"
 )
 
 sealed interface ActiveIslandMode {
-    data object Idle : ActiveIslandMode
-    data class NotificationAlert(val item: NotificationItem) : ActiveIslandMode
-    data class MediaPlayback(val media: MediaState) : ActiveIslandMode
-    data class ScreenRecording(val recording: ScreenRecordingState) : ActiveIslandMode
-    data class TimerLive(val timer: TimerState) : ActiveIslandMode
-    data class StopwatchLive(val stopwatch: StopwatchState) : ActiveIslandMode
-    data class BatteryAlert(val battery: BatteryState) : ActiveIslandMode
-    data class AudioIndicator(val audio: AudioActivityState) : ActiveIslandMode
+    val stackKey: String
+    val shortLabel: String
+
+    data object Idle : ActiveIslandMode {
+        override val stackKey: String = "idle"
+        override val shortLabel: String = "Siaga"
+    }
+
+    data class NotificationAlert(val item: NotificationItem) : ActiveIslandMode {
+        override val stackKey: String = "notif:${item.key}"
+        override val shortLabel: String = item.appName
+    }
+
+    data class MediaPlayback(val media: MediaState) : ActiveIslandMode {
+        override val stackKey: String = "media"
+        override val shortLabel: String = media.appName.ifBlank { "Musik" }
+    }
+
+    data class ScreenRecording(val recording: ScreenRecordingState) : ActiveIslandMode {
+        override val stackKey: String = "recording"
+        override val shortLabel: String = "Rekam Layar"
+    }
+
+    data class TimerLive(val timer: TimerState) : ActiveIslandMode {
+        override val stackKey: String = "timer"
+        override val shortLabel: String = timer.label
+    }
+
+    data class StopwatchLive(val stopwatch: StopwatchState) : ActiveIslandMode {
+        override val stackKey: String = "stopwatch"
+        override val shortLabel: String = "Stopwatch"
+    }
+
+    data class BatteryAlert(val battery: BatteryState) : ActiveIslandMode {
+        override val stackKey: String = "battery"
+        override val shortLabel: String = "Baterai ${battery.levelPercent}%"
+    }
+
+    data class AudioIndicator(val audio: AudioActivityState) : ActiveIslandMode {
+        override val stackKey: String = "audio"
+        override val shortLabel: String = "Audio"
+    }
 }

@@ -1,5 +1,6 @@
 package com.nexusliquid.app.live
 
+import android.app.PendingIntent
 import com.nexusliquid.app.model.ActiveIslandMode
 import com.nexusliquid.app.model.AudioActivityState
 import com.nexusliquid.app.model.BatteryState
@@ -18,16 +19,14 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
- * Central coordinator for Live Activities, Pop-Up Alerts, and the non-destructive
- * Liquid Glass Notification Center.
- *
- * Original notifications remain in Samsung's Notification Panel unless the user
- * explicitly triggers an individual dismiss or clear action inside the Notification Center.
+ * Koordinator pusat untuk Aktivitas Langsung, Pop-up Notifikasi, Tumpukan (Stack)
+ * Dynamic Island yang dapat ditukar, dan Pusat Notifikasi Liquid Glass.
  */
 object LiveActivityManager {
 
@@ -41,6 +40,9 @@ object LiveActivityManager {
 
     private val _isNotificationCenterOpen = MutableStateFlow(false)
     val isNotificationCenterOpen: StateFlow<Boolean> = _isNotificationCenterOpen.asStateFlow()
+
+    private val _autoPopupVisible = MutableStateFlow(false)
+    val autoPopupVisible: StateFlow<Boolean> = _autoPopupVisible.asStateFlow()
 
     private val _mediaState = MutableStateFlow(MediaState())
     val mediaState: StateFlow<MediaState> = _mediaState.asStateFlow()
@@ -60,6 +62,8 @@ object LiveActivityManager {
     private val _audioActivity = MutableStateFlow(AudioActivityState())
     val audioActivity: StateFlow<AudioActivityState> = _audioActivity.asStateFlow()
 
+    private val _selectedStackKey = MutableStateFlow<String?>(null)
+
     private var notificationExpiryJob: Job? = null
     private var timerJob: Job? = null
     private var stopwatchJob: Job? = null
@@ -69,14 +73,19 @@ object LiveActivityManager {
     private var onUserDismissSystemNotification: ((String) -> Unit)? = null
     private var onUserClearAllSystemNotifications: ((List<String>) -> Unit)? = null
 
-    val activeMode: StateFlow<ActiveIslandMode> = combine(
+    /**
+     * Daftar seluruh aktivitas yang sedang aktif sekaligus, diurutkan dengan aktivitas terpilih di depan (index 0)
+     * dan aktivitas lainnya bertumpuk di belakang (index 1..N).
+     */
+    val activeStack: StateFlow<List<ActiveIslandMode>> = combine(
         _currentNotification,
         _screenRecording,
         _timer,
         _stopwatch,
         _mediaState,
         _battery,
-        _audioActivity
+        _audioActivity,
+        _selectedStackKey
     ) { values ->
         val notif = values[0] as NotificationItem?
         val recording = values[1] as ScreenRecordingState
@@ -85,18 +94,49 @@ object LiveActivityManager {
         val media = values[4] as MediaState
         val batteryState = values[5] as BatteryState
         val audio = values[6] as AudioActivityState
+        val preferredKey = values[7] as String?
 
-        when {
-            notif != null -> ActiveIslandMode.NotificationAlert(notif)
-            recording.isRecording -> ActiveIslandMode.ScreenRecording(recording)
-            timerState.isActive -> ActiveIslandMode.TimerLive(timerState)
-            stopwatchState.isActive -> ActiveIslandMode.StopwatchLive(stopwatchState)
-            media.isActive -> ActiveIslandMode.MediaPlayback(media)
-            batteryState.showBannerUntilMs > System.currentTimeMillis() -> ActiveIslandMode.BatteryAlert(batteryState)
-            audio.isAudioActive -> ActiveIslandMode.AudioIndicator(audio)
-            else -> ActiveIslandMode.Idle
+        val raw = buildList {
+            if (notif != null) add(ActiveIslandMode.NotificationAlert(notif))
+            if (recording.isRecording) add(ActiveIslandMode.ScreenRecording(recording))
+            if (timerState.isActive) add(ActiveIslandMode.TimerLive(timerState))
+            if (stopwatchState.isActive) add(ActiveIslandMode.StopwatchLive(stopwatchState))
+            if (media.isActive) add(ActiveIslandMode.MediaPlayback(media))
+            if (batteryState.showBanner) add(ActiveIslandMode.BatteryAlert(batteryState))
+            if (audio.isAudioActive && !media.isActive) add(ActiveIslandMode.AudioIndicator(audio))
         }
-    }.stateIn(scope, SharingStarted.Eagerly, ActiveIslandMode.Idle)
+
+        if (raw.isEmpty()) {
+            emptyList()
+        } else if (preferredKey != null && raw.any { it.stackKey == preferredKey }) {
+            val front = raw.first { it.stackKey == preferredKey }
+            val rest = raw.filterNot { it.stackKey == preferredKey }
+            listOf(front) + rest
+        } else {
+            raw
+        }
+    }.stateIn(scope, SharingStarted.Eagerly, emptyList())
+
+    val activeMode: StateFlow<ActiveIslandMode> = activeStack
+        .map { it.firstOrNull() ?: ActiveIslandMode.Idle }
+        .stateIn(scope, SharingStarted.Eagerly, ActiveIslandMode.Idle)
+
+    val stackedBackModes: StateFlow<List<ActiveIslandMode>> = activeStack
+        .map { if (it.size > 1) it.drop(1) else emptyList() }
+        .stateIn(scope, SharingStarted.Eagerly, emptyList())
+
+    fun swapToNextActivity() {
+        val stack = activeStack.value
+        if (stack.size < 2) return
+        _selectedStackKey.value = stack[1].stackKey
+    }
+
+    fun selectActivityByKey(stackKey: String) {
+        val stack = activeStack.value
+        if (stack.any { it.stackKey == stackKey }) {
+            _selectedStackKey.value = stackKey
+        }
+    }
 
     fun bindNotificationCallbacks(
         onDismissSingle: (String) -> Unit,
@@ -111,15 +151,26 @@ object LiveActivityManager {
         onUserClearAllSystemNotifications = null
     }
 
-    fun postNotification(item: NotificationItem, autoDismissSeconds: Float, showPopup: Boolean = true) {
+    fun postNotification(
+        item: NotificationItem,
+        autoDismissSeconds: Float,
+        showPopup: Boolean = true,
+        autoExpandPopup: Boolean = true
+    ) {
         upsertNotificationInCenter(item)
         if (!showPopup) return
 
         notificationExpiryJob?.cancel()
         _currentNotification.value = item
+        _selectedStackKey.value = "notif:${item.key}"
+        _autoPopupVisible.value = autoExpandPopup
         notificationExpiryJob = scope.launch {
-            delay((autoDismissSeconds * 1000L).toLong().coerceAtLeast(1800L))
+            delay((autoDismissSeconds * 1000L).toLong().coerceAtLeast(2000L))
+            _autoPopupVisible.value = false
             _currentNotification.value = null
+            if (_selectedStackKey.value == "notif:${item.key}") {
+                _selectedStackKey.value = null
+            }
         }
     }
 
@@ -127,14 +178,18 @@ object LiveActivityManager {
         val current = _notificationHistory.value.filterNot { it.key == item.key }
         _notificationHistory.value = (listOf(item) + current)
             .sortedByDescending { it.timestampMs }
-            .take(50)
+            .take(60)
     }
 
     fun removeNotificationByKey(key: String) {
         _notificationHistory.value = _notificationHistory.value.filterNot { it.key == key }
         if (_currentNotification.value?.key == key) {
             notificationExpiryJob?.cancel()
+            _autoPopupVisible.value = false
             _currentNotification.value = null
+            if (_selectedStackKey.value == "notif:$key") {
+                _selectedStackKey.value = null
+            }
         }
     }
 
@@ -154,6 +209,7 @@ object LiveActivityManager {
         _notificationHistory.value = _notificationHistory.value.filterNot { it.isClearable }
         if (_currentNotification.value?.isClearable == true) {
             notificationExpiryJob?.cancel()
+            _autoPopupVisible.value = false
             _currentNotification.value = null
         }
         onUserClearAllSystemNotifications?.invoke(clearableKeys)
@@ -167,21 +223,25 @@ object LiveActivityManager {
         _isNotificationCenterOpen.value = false
     }
 
-    fun toggleNotificationCenter() {
-        _isNotificationCenterOpen.value = !_isNotificationCenterOpen.value
+    fun dismissCurrentPopupOnly() {
+        notificationExpiryJob?.cancel()
+        _autoPopupVisible.value = false
+        val currentKey = _currentNotification.value?.key
+        _currentNotification.value = null
+        if (currentKey != null && _selectedStackKey.value == "notif:$currentKey") {
+            _selectedStackKey.value = null
+        }
     }
 
-    fun dismissCurrentPopupOnly() {
-        // Hides the floating pop-up banner while keeping the notification safe in Samsung's shade & Liquid Glass Notification Center
-        notificationExpiryJob?.cancel()
-        _currentNotification.value = null
+    fun collapseAutoPopup() {
+        _autoPopupVisible.value = false
     }
 
     fun updateMediaState(state: MediaState) {
         _mediaState.value = state
     }
 
-    fun updateScreenRecording(isRecording: Boolean, canStop: Boolean = false, stopIntent: android.app.PendingIntent? = null) {
+    fun updateScreenRecording(isRecording: Boolean, canStop: Boolean = false, stopIntent: PendingIntent? = null) {
         if (isRecording) {
             if (_screenRecording.value.isRecording) return
             val startedAt = System.currentTimeMillis()
@@ -192,6 +252,7 @@ object LiveActivityManager {
                 canStopProgrammatically = canStop,
                 stopIntent = stopIntent
             )
+            _selectedStackKey.value = "recording"
             screenRecordJob?.cancel()
             screenRecordJob = scope.launch {
                 while (isActive) {
@@ -203,6 +264,9 @@ object LiveActivityManager {
         } else {
             screenRecordJob?.cancel()
             _screenRecording.value = ScreenRecordingState(isRecording = false)
+            if (_selectedStackKey.value == "recording") {
+                _selectedStackKey.value = null
+            }
         }
     }
 
@@ -216,6 +280,7 @@ object LiveActivityManager {
             totalSeconds = totalSeconds,
             remainingSeconds = totalSeconds
         )
+        _selectedStackKey.value = "timer"
         runTimerLoop()
     }
 
@@ -234,6 +299,9 @@ object LiveActivityManager {
     fun stopTimer() {
         timerJob?.cancel()
         _timer.value = TimerState(isActive = false)
+        if (_selectedStackKey.value == "timer") {
+            _selectedStackKey.value = null
+        }
     }
 
     private fun runTimerLoop() {
@@ -262,6 +330,7 @@ object LiveActivityManager {
             isRunning = true,
             elapsedMillis = baseElapsed
         )
+        _selectedStackKey.value = "stopwatch"
         stopwatchJob = scope.launch {
             while (isActive) {
                 delay(100L)
@@ -280,25 +349,27 @@ object LiveActivityManager {
     fun resetStopwatch() {
         stopwatchJob?.cancel()
         _stopwatch.value = StopwatchState(isActive = false, isRunning = false, elapsedMillis = 0L)
+        if (_selectedStackKey.value == "stopwatch") {
+            _selectedStackKey.value = null
+        }
     }
 
     fun updateBattery(levelPercent: Int, isCharging: Boolean, triggerBanner: Boolean) {
-        val bannerUntil = if (triggerBanner) System.currentTimeMillis() + 4500L else 0L
         _battery.value = BatteryState(
             levelPercent = levelPercent,
             isCharging = isCharging,
-            showBannerUntilMs = bannerUntil
+            showBanner = triggerBanner
         )
         if (triggerBanner) {
             batteryBannerJob?.cancel()
             batteryBannerJob = scope.launch {
                 delay(4600L)
-                _battery.value = _battery.value.copy(showBannerUntilMs = 0L)
+                _battery.value = _battery.value.copy(showBanner = false)
             }
         }
     }
 
-    fun updateAudioActivity(isActive: Boolean, label: String = "Audio Active") {
+    fun updateAudioActivity(isActive: Boolean, label: String = "Audio Aktif") {
         _audioActivity.value = AudioActivityState(isAudioActive = isActive, modeLabel = label)
     }
 }

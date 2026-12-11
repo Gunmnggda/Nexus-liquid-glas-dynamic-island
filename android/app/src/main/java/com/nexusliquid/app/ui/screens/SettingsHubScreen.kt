@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -13,9 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Security
-import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,18 +56,22 @@ fun SettingsHubScreen(
         ) {
             item {
                 LiquidGlassTopHeader(
-                    title = "Settings & System",
-                    subtitle = "Permissions, Samsung One UI compatibility, help & APK build"
+                    title = "Pengaturan & Sistem",
+                    subtitle = "Izin, kompatibilitas Samsung One UI, privasi & informasi APK"
                 )
             }
 
             item {
                 LiquidGlassCard(accentColor = palette.accent) {
-                    Text("General Behavior", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
+                    Text(
+                        text = "Perilaku Sistem",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = palette.textPrimary
+                    )
                     Spacer(Modifier.height(4.dp))
                     GlassSwitchRow(
-                        title = "Auto-Start on Device Boot",
-                        subtitle = "Restore Dynamic Island automatically after Galaxy restart",
+                        title = "Mulai Otomatis Saat Ponsel Menyala",
+                        subtitle = "Pulihkan Dynamic Island otomatis setelah ponsel Galaxy dinyalakan ulang",
                         checked = settings.autoStartOnBoot,
                         onCheckedChange = { checked ->
                             scope.launch { settingsManager.update { it.copy(autoStartOnBoot = checked) } }
@@ -82,11 +83,11 @@ fun SettingsHubScreen(
             item {
                 DashboardMenuRow(
                     icon = Icons.Rounded.Security,
-                    title = "Permissions & Setup Guide",
+                    title = "Panduan Izin & Anti Pop-up",
                     subtitle = if (permissionSnapshot.allCoreGranted) {
-                        "Overlay & Notification Access active"
+                        "Izin Overlay & Akses Notifikasi aktif"
                     } else {
-                        "Action needed: Grant Overlay & Notification Access"
+                        "Perlu tindakan: Aktifkan Overlay & Akses Notifikasi"
                     },
                     accentColor = if (permissionSnapshot.allCoreGranted) Color(0xFF10B981) else Color(0xFFF43F5E),
                     onClick = { onNavigate(AppRoute.PERMISSIONS) }
@@ -96,8 +97,8 @@ fun SettingsHubScreen(
             item {
                 DashboardMenuRow(
                     icon = Icons.Rounded.Lock,
-                    title = "Privacy & Notification Safety",
-                    subtitle = "Non-destructive notifications · Samsung Brief Pop-up guide",
+                    title = "Privasi & Keamanan Notifikasi",
+                    subtitle = "Arsitektur tanpa hapus riwayat · Panduan Pop-up Samsung",
                     accentColor = Color(0xFF22D3EE),
                     onClick = { onNavigate(AppRoute.PRIVACY) }
                 )
@@ -105,29 +106,9 @@ fun SettingsHubScreen(
 
             item {
                 DashboardMenuRow(
-                    icon = Icons.Rounded.MusicNote,
-                    title = "Music Player Controller",
-                    subtitle = "Spotify, YouTube Music & Samsung Music live session",
-                    accentColor = Color(0xFF22C55E),
-                    onClick = { onNavigate(AppRoute.MUSIC_PLAYER) }
-                )
-            }
-
-            item {
-                DashboardMenuRow(
-                    icon = Icons.Rounded.Timer,
-                    title = "Live Activities Hub",
-                    subtitle = "Timer, Stopwatch, Screen Recording & Battery status",
-                    accentColor = Color(0xFFF59E0B),
-                    onClick = { onNavigate(AppRoute.LIVE_ACTIVITIES) }
-                )
-            }
-
-            item {
-                DashboardMenuRow(
                     icon = Icons.Rounded.Code,
-                    title = "GitHub Sync & APK Build Pipeline",
-                    subtitle = "Automated Debug & Release APK workflow on GitHub Actions",
+                    title = "Sinkronisasi GitHub & Build APK",
+                    subtitle = "Alur kerja otomatis APK Debug & Release di GitHub Actions",
                     accentColor = palette.accent,
                     onClick = { showApkDialog = true }
                 )
@@ -136,8 +117,8 @@ fun SettingsHubScreen(
             item {
                 DashboardMenuRow(
                     icon = Icons.Rounded.Info,
-                    title = "About, Help & Samsung Compatibility",
-                    subtitle = "NEXUS LIQUID v${BuildConfig.VERSION_NAME} · Galaxy A & S One UI",
+                    title = "Tentang Aplikasi & Kompatibilitas",
+                    subtitle = "NEXUS LIQUID v${BuildConfig.VERSION_NAME} · Samsung Galaxy One UI",
                     accentColor = Color(0xFF94A3B8),
                     onClick = { onNavigate(AppRoute.ABOUT) }
                 )
@@ -146,10 +127,10 @@ fun SettingsHubScreen(
 
         LiquidGlassDialog(
             visible = showApkDialog,
-            title = "GitHub Sync & Automated APK Build",
-            message = "Push this repository from AI Studio to GitHub. The root workflow .github/workflows/android-apk.yml automatically builds nexus-liquid-apks (Debug & Release APK) inside Actions.",
-            confirmLabel = "Got It",
-            dismissLabel = "Close",
+            title = "Sinkronisasi GitHub & Build APK",
+            message = "Dorong repositori ini ke GitHub. Workflow .github/workflows/android-apk.yml akan otomatis membangun paket APK Debug dan Release (nexus-liquid-apks) pada menu Actions.",
+            confirmLabel = "Mengerti",
+            dismissLabel = "Tutup",
             accentColor = palette.accent,
             onConfirm = { showApkDialog = false },
             onDismiss = { showApkDialog = false }

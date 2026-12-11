@@ -88,24 +88,51 @@ class OverlayManager(
             setViewTreeSavedStateRegistryOwner(owner)
             setContent {
                 val settings by settingsManager.settingsFlow.collectAsState(initial = IslandSettings())
+                val activeStack by LiveActivityManager.activeStack.collectAsState()
                 val activeMode by LiveActivityManager.activeMode.collectAsState()
+                val stackedBack by LiveActivityManager.stackedBackModes.collectAsState()
                 val notificationHistory by LiveActivityManager.notificationHistory.collectAsState()
                 val isCenterOpen by LiveActivityManager.isNotificationCenterOpen.collectAsState()
-                val expanded by isExpandedFlow.collectAsState()
+                val autoPopupVisible by LiveActivityManager.autoPopupVisible.collectAsState()
+                val userExpanded by isExpandedFlow.collectAsState()
+
+                val effectiveExpanded = userExpanded || (autoPopupVisible && activeMode is com.nexusliquid.app.model.ActiveIslandMode.NotificationAlert)
 
                 LiquidGlassOverlayHost(
                     settings = settings,
                     activeMode = activeMode,
+                    activeStack = activeStack,
+                    stackedBackModes = stackedBack,
                     notificationHistory = notificationHistory,
-                    isExpanded = expanded,
+                    isExpanded = effectiveExpanded,
                     isNotificationCenterOpen = isCenterOpen,
-                    onToggleExpand = { isExpandedFlow.value = !isExpandedFlow.value },
-                    onCollapse = { isExpandedFlow.value = false },
+                    onToggleExpand = {
+                        if (autoPopupVisible && !userExpanded) {
+                            LiveActivityManager.collapseAutoPopup()
+                            isExpandedFlow.value = true
+                        } else {
+                            LiveActivityManager.collapseAutoPopup()
+                            isExpandedFlow.value = !isExpandedFlow.value
+                        }
+                    },
+                    onCollapse = {
+                        LiveActivityManager.collapseAutoPopup()
+                        isExpandedFlow.value = false
+                    },
                     onHidePopupOnly = {
                         isExpandedFlow.value = false
                         LiveActivityManager.dismissCurrentPopupOnly()
                     },
+                    onSwapStack = {
+                        LiveActivityManager.collapseAutoPopup()
+                        LiveActivityManager.swapToNextActivity()
+                    },
+                    onSelectStackActivity = { key ->
+                        LiveActivityManager.collapseAutoPopup()
+                        LiveActivityManager.selectActivityByKey(key)
+                    },
                     onOpenNotificationCenter = {
+                        LiveActivityManager.collapseAutoPopup()
                         isExpandedFlow.value = false
                         LiveActivityManager.openNotificationCenter()
                     },
@@ -151,7 +178,8 @@ class OverlayManager(
         scope.launch {
             settingsManager.settingsFlow.collectLatest { settings ->
                 layoutParams.x = dpToPx(settings.offsetXdp + settings.punchHoleOffsetDp)
-                layoutParams.y = dpToPx(settings.offsetYdp + settings.statusBarMarginDp)
+                // Kompensasi padding atas 6dp pada Host agar shadow tidak terpotong batas jendela
+                layoutParams.y = dpToPx((settings.offsetYdp + settings.statusBarMarginDp - 6f).coerceAtLeast(0f))
                 updateWindowSafe()
             }
         }
@@ -159,6 +187,7 @@ class OverlayManager(
 
     fun onConfigurationChanged() {
         isExpandedFlow.value = false
+        LiveActivityManager.collapseAutoPopup()
         LiveActivityManager.closeNotificationCenter()
         updateWindowSafe()
     }

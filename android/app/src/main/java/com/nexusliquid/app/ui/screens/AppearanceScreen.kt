@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -41,7 +40,6 @@ import com.nexusliquid.app.model.IslandSettings
 import com.nexusliquid.app.settings.SettingsManager
 import com.nexusliquid.app.ui.components.GlassSliderControl
 import com.nexusliquid.app.ui.components.GlassSwitchRow
-import com.nexusliquid.app.ui.components.LiquidGlassButton
 import com.nexusliquid.app.ui.components.LiquidGlassCard
 import com.nexusliquid.app.ui.components.LiquidGlassTopHeader
 import com.nexusliquid.app.ui.theme.LocalLiquidGlassPalette
@@ -68,7 +66,6 @@ private val CUSTOM_GLOW_SWATCHES = listOf(
 fun AppearanceScreen(
     settings: IslandSettings,
     settingsManager: SettingsManager,
-    onOpenCustomizer: () -> Unit = {},
     onBack: (() -> Unit)? = null
 ) {
     val palette = LocalLiquidGlassPalette.current
@@ -83,16 +80,16 @@ fun AppearanceScreen(
     ) {
         item {
             LiquidGlassTopHeader(
-                title = "Appearance & Themes",
-                subtitle = "5 Liquid Glass themes unify Island & full app atmosphere",
+                title = "Tampilan & Tema",
+                subtitle = "5 tema Liquid Glass menyelaraskan tampilan Island & seluruh aplikasi",
                 onBack = onBack
             )
         }
 
-        // Exact 5 Liquid Glass Themes
+        // 5 Tema Liquid Glass
         item {
             LiquidGlassCard(accentColor = palette.accent) {
-                Text("Liquid Glass Themes", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
+                Text("Tema Liquid Glass", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
                 Spacer(Modifier.height(10.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     GlassThemeMode.entries.forEach { theme ->
@@ -141,7 +138,7 @@ fun AppearanceScreen(
                             if (selected) {
                                 Icon(
                                     imageVector = Icons.Rounded.Check,
-                                    contentDescription = "Active",
+                                    contentDescription = "Aktif",
                                     tint = swatch.second,
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -152,10 +149,10 @@ fun AppearanceScreen(
             }
         }
 
-        // 4 Design Presets
+        // 4 Preset Desain
         item {
             LiquidGlassCard(accentColor = palette.accent) {
-                Text("Design Presets", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
+                Text("Preset Desain", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
                 Spacer(Modifier.height(10.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     DesignPreset.entries.forEach { preset ->
@@ -199,20 +196,20 @@ fun AppearanceScreen(
             }
         }
 
-        // Glass Visual Tuning
+        // Pengaturan Efek Kaca
         item {
             LiquidGlassCard(accentColor = palette.accent) {
-                Text("Transparency, Blur, Border & Glow", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
+                Text("Transparansi, Blur, Border & Glow", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
                 Spacer(Modifier.height(6.dp))
                 GlassSliderControl(
-                    label = "Background Transparency",
+                    label = "Transparansi Latar",
                     valueText = "${(settings.backgroundAlpha * 100).toInt()}%",
                     value = settings.backgroundAlpha,
                     valueRange = 0.35f..0.98f,
                     onValueChange = { v -> scope.launch { settingsManager.update { it.copy(backgroundAlpha = v) } } }
                 )
                 GlassSliderControl(
-                    label = "Frosted Glass Blur (API 31+)",
+                    label = "Blur Kaca Buram (Android 12+)",
                     valueText = "${settings.blurIntensityDp.toInt()} dp",
                     value = settings.blurIntensityDp,
                     valueRange = 0f..36f,
@@ -229,27 +226,27 @@ fun AppearanceScreen(
                     }
                 )
                 GlassSliderControl(
-                    label = "Border Intensity",
+                    label = "Intensitas Garis Border",
                     valueText = "${(settings.borderIntensity * 100).toInt()}%",
                     value = settings.borderIntensity,
                     valueRange = 0.25f..1.25f,
                     onValueChange = { v -> scope.launch { settingsManager.update { it.copy(borderIntensity = v) } } }
                 )
                 GlassSliderControl(
-                    label = "Glow Intensity",
+                    label = "Intensitas Cahaya Glow",
                     valueText = "${(settings.glowIntensity * 100).toInt()}%",
                     value = settings.glowIntensity,
                     valueRange = 0f..1f,
                     onValueChange = { v -> scope.launch { settingsManager.update { it.copy(glowIntensity = v) } } }
                 )
                 GlassSwitchRow(
-                    title = "Adaptive App Glow",
-                    subtitle = "Tint border glow automatically for WhatsApp, Spotify & Instagram",
+                    title = "Glow Adaptif Aplikasi",
+                    subtitle = "Sesuaikan warna glow otomatis untuk WhatsApp, Spotify & Instagram",
                     checked = settings.adaptiveGlowFromApp,
                     onCheckedChange = { v -> scope.launch { settingsManager.update { it.copy(adaptiveGlowFromApp = v) } } }
                 )
                 Spacer(Modifier.height(8.dp))
-                Text("Accent Glow Color", fontSize = 12.sp, color = palette.textSecondary)
+                Text("Warna Aksen Glow", fontSize = 12.sp, color = palette.textSecondary)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     CUSTOM_GLOW_SWATCHES.forEach { hex ->
@@ -272,14 +269,6 @@ fun AppearanceScreen(
                         )
                     }
                 }
-                Spacer(Modifier.height(14.dp))
-                LiquidGlassButton(
-                    text = "Open Advanced Island Customizer",
-                    onClick = onOpenCustomizer,
-                    primary = true,
-                    icon = Icons.Rounded.AutoAwesome,
-                    modifier = Modifier.fillMaxWidth()
-                )
             }
         }
     }

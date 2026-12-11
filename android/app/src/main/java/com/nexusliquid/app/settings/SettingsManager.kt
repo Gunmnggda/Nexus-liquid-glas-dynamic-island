@@ -30,20 +30,22 @@ class SettingsManager(private val context: Context) {
         val DESIGN_PRESET = stringPreferencesKey("design_preset")
         val GLASS_THEME = stringPreferencesKey("glass_theme")
 
-        // A. Size
+        // A. Ukuran
         val CAPSULE_WIDTH = floatPreferencesKey("capsule_width")
         val CAPSULE_HEIGHT = floatPreferencesKey("capsule_height")
         val EXPANDED_WIDTH = floatPreferencesKey("expanded_width")
         val EXPANDED_HEIGHT = floatPreferencesKey("expanded_height")
         val CORNER_RADIUS = floatPreferencesKey("corner_radius")
 
-        // B. Position
+        // B. Posisi & Cutout Kamera
         val OFFSET_X = floatPreferencesKey("offset_x")
         val OFFSET_Y = floatPreferencesKey("offset_y")
         val STATUS_BAR_MARGIN = floatPreferencesKey("status_bar_margin")
         val PUNCH_HOLE_OFFSET = floatPreferencesKey("punch_hole_offset")
+        val AVOID_CENTER_CUTOUT = booleanPreferencesKey("avoid_center_cutout")
+        val CAMERA_CUTOUT_WIDTH = floatPreferencesKey("camera_cutout_width")
 
-        // C. Transparency & Border Intensity
+        // C. Transparansi & Border
         val BG_ALPHA = floatPreferencesKey("bg_alpha")
         val TRANSPARENCY = floatPreferencesKey("transparency")
         val BORDER_ALPHA = floatPreferencesKey("border_alpha")
@@ -56,14 +58,14 @@ class SettingsManager(private val context: Context) {
         val MINI_BLUR = floatPreferencesKey("mini_blur")
         val EXPANDED_BLUR = floatPreferencesKey("expanded_blur")
 
-        // E. Color & Glow
+        // E. Warna & Glow
         val BG_COLOR = longPreferencesKey("bg_color")
         val BORDER_COLOR = longPreferencesKey("border_color")
         val GLOW_COLOR = longPreferencesKey("glow_color")
         val GLOW_INTENSITY = floatPreferencesKey("glow_intensity")
         val ADAPTIVE_GLOW = booleanPreferencesKey("adaptive_glow")
 
-        // F. Animation
+        // F. Animasi
         val ANIM_SPEED = floatPreferencesKey("anim_speed")
         val SPRING_DAMPING = floatPreferencesKey("spring_damping")
         val FADE_DURATION = intPreferencesKey("fade_duration")
@@ -72,11 +74,14 @@ class SettingsManager(private val context: Context) {
         val ANIM_INTENSITY = floatPreferencesKey("anim_intensity")
         val NOTIF_ANIM_STYLE = stringPreferencesKey("notif_anim_style")
 
-        // Notifications & Privacy
+        // Notifikasi, Anti Pop-up & Privasi
         val NOTIF_DURATION = floatPreferencesKey("notif_duration")
         val HIDE_CONTENT = booleanPreferencesKey("hide_content")
         val ICON_ONLY = booleanPreferencesKey("icon_only")
         val SHOW_PREVIEW = booleanPreferencesKey("show_preview")
+        val AUTO_EXPAND_POPUP = booleanPreferencesKey("auto_expand_popup")
+        val SUPPRESS_SYSTEM_HEADSUP = booleanPreferencesKey("suppress_system_headsup")
+        val INSTANT_REPLACE_HEADSUP = booleanPreferencesKey("instant_replace_headsup")
         val PRIORITY_FILTER = stringPreferencesKey("priority_filter")
         val ENABLED_PACKAGES = stringSetPreferencesKey("enabled_packages")
 
@@ -102,28 +107,30 @@ class SettingsManager(private val context: Context) {
             autoStartOnBoot = prefs[Keys.AUTO_START_BOOT] ?: true,
             designPreset = runCatching { DesignPreset.valueOf(presetName) }.getOrDefault(DesignPreset.PREMIUM_FROSTED),
             glassTheme = runCatching { GlassThemeMode.valueOf(themeName) }.getOrDefault(GlassThemeMode.PURE_LIQUID_GLASS),
-            capsuleWidthDp = prefs[Keys.CAPSULE_WIDTH] ?: 184f,
+            capsuleWidthDp = prefs[Keys.CAPSULE_WIDTH] ?: 204f,
             capsuleHeightDp = prefs[Keys.CAPSULE_HEIGHT] ?: 36f,
             expandedWidthDp = prefs[Keys.EXPANDED_WIDTH] ?: 356f,
-            expandedHeightDp = prefs[Keys.EXPANDED_HEIGHT] ?: 152f,
+            expandedHeightDp = prefs[Keys.EXPANDED_HEIGHT] ?: 156f,
             cornerRadiusDp = prefs[Keys.CORNER_RADIUS] ?: 24f,
             offsetXdp = prefs[Keys.OFFSET_X] ?: 0f,
-            offsetYdp = prefs[Keys.OFFSET_Y] ?: 8f,
+            offsetYdp = prefs[Keys.OFFSET_Y] ?: 6f,
             statusBarMarginDp = prefs[Keys.STATUS_BAR_MARGIN] ?: 4f,
             punchHoleOffsetDp = prefs[Keys.PUNCH_HOLE_OFFSET] ?: 0f,
-            backgroundAlpha = prefs[Keys.BG_ALPHA] ?: 0.68f,
-            transparency = prefs[Keys.TRANSPARENCY] ?: 0.88f,
-            borderAlpha = prefs[Keys.BORDER_ALPHA] ?: 0.45f,
-            borderIntensity = prefs[Keys.BORDER_INTENSITY] ?: 0.72f,
-            glassStrength = prefs[Keys.GLASS_STRENGTH] ?: 0.80f,
+            avoidCenterCameraCutout = prefs[Keys.AVOID_CENTER_CUTOUT] ?: true,
+            cameraCutoutWidthDp = prefs[Keys.CAMERA_CUTOUT_WIDTH] ?: 32f,
+            backgroundAlpha = prefs[Keys.BG_ALPHA] ?: 0.72f,
+            transparency = prefs[Keys.TRANSPARENCY] ?: 0.90f,
+            borderAlpha = prefs[Keys.BORDER_ALPHA] ?: 0.48f,
+            borderIntensity = prefs[Keys.BORDER_INTENSITY] ?: 0.75f,
+            glassStrength = prefs[Keys.GLASS_STRENGTH] ?: 0.82f,
             blurIntensityDp = prefs[Keys.BLUR_INTENSITY] ?: 26f,
-            frostedStrength = prefs[Keys.FROSTED_STRENGTH] ?: 0.75f,
+            frostedStrength = prefs[Keys.FROSTED_STRENGTH] ?: 0.78f,
             miniBlurDp = prefs[Keys.MINI_BLUR] ?: 22f,
             expandedBlurDp = prefs[Keys.EXPANDED_BLUR] ?: 30f,
             backgroundColorHex = prefs[Keys.BG_COLOR] ?: 0xFF0A1020L,
             borderColorHex = prefs[Keys.BORDER_COLOR] ?: 0xFFFFFFFFL,
             glowColorHex = prefs[Keys.GLOW_COLOR] ?: 0xFF38BDF8L,
-            glowIntensity = prefs[Keys.GLOW_INTENSITY] ?: 0.68f,
+            glowIntensity = prefs[Keys.GLOW_INTENSITY] ?: 0.70f,
             adaptiveGlowFromApp = prefs[Keys.ADAPTIVE_GLOW] ?: true,
             animationSpeedMultiplier = prefs[Keys.ANIM_SPEED] ?: 1.0f,
             springDamping = prefs[Keys.SPRING_DAMPING] ?: 0.76f,
@@ -136,6 +143,9 @@ class SettingsManager(private val context: Context) {
             hideNotificationContent = prefs[Keys.HIDE_CONTENT] ?: false,
             iconOnlyMode = prefs[Keys.ICON_ONLY] ?: false,
             showNotificationPreview = prefs[Keys.SHOW_PREVIEW] ?: true,
+            autoExpandNotificationPopup = prefs[Keys.AUTO_EXPAND_POPUP] ?: true,
+            suppressSystemHeadsUp = prefs[Keys.SUPPRESS_SYSTEM_HEADSUP] ?: true,
+            instantReplaceHeadsUpWithoutAdb = prefs[Keys.INSTANT_REPLACE_HEADSUP] ?: true,
             priorityFilter = runCatching { NotificationPriorityFilter.valueOf(priorityName) }.getOrDefault(NotificationPriorityFilter.ALL),
             enabledAppPackages = prefs[Keys.ENABLED_PACKAGES] ?: IslandSettings.DEFAULT_ENABLED_PACKAGES,
             hasSavedCustomPreset = prefs[Keys.HAS_SAVED_CUSTOM] ?: false
@@ -163,6 +173,8 @@ class SettingsManager(private val context: Context) {
             prefs[Keys.OFFSET_Y] = next.offsetYdp
             prefs[Keys.STATUS_BAR_MARGIN] = next.statusBarMarginDp
             prefs[Keys.PUNCH_HOLE_OFFSET] = next.punchHoleOffsetDp
+            prefs[Keys.AVOID_CENTER_CUTOUT] = next.avoidCenterCameraCutout
+            prefs[Keys.CAMERA_CUTOUT_WIDTH] = next.cameraCutoutWidthDp
 
             prefs[Keys.BG_ALPHA] = next.backgroundAlpha
             prefs[Keys.TRANSPARENCY] = next.transparency
@@ -193,6 +205,9 @@ class SettingsManager(private val context: Context) {
             prefs[Keys.HIDE_CONTENT] = next.hideNotificationContent
             prefs[Keys.ICON_ONLY] = next.iconOnlyMode
             prefs[Keys.SHOW_PREVIEW] = next.showNotificationPreview
+            prefs[Keys.AUTO_EXPAND_POPUP] = next.autoExpandNotificationPopup
+            prefs[Keys.SUPPRESS_SYSTEM_HEADSUP] = next.suppressSystemHeadsUp
+            prefs[Keys.INSTANT_REPLACE_HEADSUP] = next.instantReplaceHeadsUpWithoutAdb
             prefs[Keys.PRIORITY_FILTER] = next.priorityFilter.name
             prefs[Keys.ENABLED_PACKAGES] = next.enabledAppPackages
             prefs[Keys.HAS_SAVED_CUSTOM] = next.hasSavedCustomPreset
@@ -204,10 +219,10 @@ class SettingsManager(private val context: Context) {
             when (preset) {
                 DesignPreset.IOS_INSPIRED -> current.copy(
                     designPreset = preset,
-                    capsuleWidthDp = 164f,
+                    capsuleWidthDp = 188f,
                     capsuleHeightDp = 34f,
                     expandedWidthDp = 348f,
-                    expandedHeightDp = 148f,
+                    expandedHeightDp = 150f,
                     cornerRadiusDp = 26f,
                     backgroundAlpha = 0.88f,
                     transparency = 0.94f,
@@ -222,10 +237,10 @@ class SettingsManager(private val context: Context) {
                 )
                 DesignPreset.ULTRA_MINIMAL -> current.copy(
                     designPreset = preset,
-                    capsuleWidthDp = 152f,
+                    capsuleWidthDp = 176f,
                     capsuleHeightDp = 32f,
                     expandedWidthDp = 338f,
-                    expandedHeightDp = 136f,
+                    expandedHeightDp = 140f,
                     cornerRadiusDp = 20f,
                     backgroundAlpha = 0.80f,
                     transparency = 0.90f,
@@ -240,31 +255,31 @@ class SettingsManager(private val context: Context) {
                 )
                 DesignPreset.PREMIUM_FROSTED -> current.copy(
                     designPreset = preset,
-                    capsuleWidthDp = 184f,
+                    capsuleWidthDp = 204f,
                     capsuleHeightDp = 36f,
                     expandedWidthDp = 356f,
-                    expandedHeightDp = 152f,
+                    expandedHeightDp = 156f,
                     cornerRadiusDp = 24f,
-                    backgroundAlpha = 0.68f,
-                    transparency = 0.88f,
-                    borderAlpha = 0.45f,
-                    borderIntensity = 0.72f,
+                    backgroundAlpha = 0.72f,
+                    transparency = 0.90f,
+                    borderAlpha = 0.48f,
+                    borderIntensity = 0.75f,
                     miniBlurDp = 22f,
                     expandedBlurDp = 30f,
                     backgroundColorHex = 0xFF0A1020L,
                     glowColorHex = 0xFF38BDF8L,
-                    glowIntensity = 0.68f,
+                    glowIntensity = 0.70f,
                     adaptiveGlowFromApp = true
                 )
                 DesignPreset.NEON_GLASS -> current.copy(
                     designPreset = preset,
-                    capsuleWidthDp = 190f,
+                    capsuleWidthDp = 212f,
                     capsuleHeightDp = 38f,
                     expandedWidthDp = 362f,
-                    expandedHeightDp = 158f,
+                    expandedHeightDp = 160f,
                     cornerRadiusDp = 26f,
-                    backgroundAlpha = 0.58f,
-                    transparency = 0.86f,
+                    backgroundAlpha = 0.62f,
+                    transparency = 0.88f,
                     borderAlpha = 0.72f,
                     borderIntensity = 0.92f,
                     miniBlurDp = 28f,
@@ -286,15 +301,15 @@ class SettingsManager(private val context: Context) {
                     backgroundColorHex = 0xFF0A1020L,
                     borderColorHex = 0xFFFFFFFFL,
                     glowColorHex = 0xFF38BDF8L,
-                    backgroundAlpha = 0.68f,
-                    borderIntensity = 0.72f
+                    backgroundAlpha = 0.72f,
+                    borderIntensity = 0.75f
                 )
                 GlassThemeMode.PURPLE_GLASS -> current.copy(
                     glassTheme = theme,
                     backgroundColorHex = 0xFF150C28L,
                     borderColorHex = 0xFFD8B4FEL,
                     glowColorHex = 0xFFA855F7L,
-                    backgroundAlpha = 0.64f,
+                    backgroundAlpha = 0.66f,
                     borderIntensity = 0.80f
                 )
                 GlassThemeMode.PINK_GLASS -> current.copy(
@@ -302,7 +317,7 @@ class SettingsManager(private val context: Context) {
                     backgroundColorHex = 0xFF210C1EL,
                     borderColorHex = 0xFFF9A8D4L,
                     glowColorHex = 0xFFEC4899L,
-                    backgroundAlpha = 0.64f,
+                    backgroundAlpha = 0.66f,
                     borderIntensity = 0.80f
                 )
                 GlassThemeMode.BLUE_GLASS -> current.copy(
@@ -310,7 +325,7 @@ class SettingsManager(private val context: Context) {
                     backgroundColorHex = 0xFF08142BL,
                     borderColorHex = 0xFF93C5FDL,
                     glowColorHex = 0xFF3B82F6L,
-                    backgroundAlpha = 0.65f,
+                    backgroundAlpha = 0.68f,
                     borderIntensity = 0.78f
                 )
                 GlassThemeMode.CRYSTAL_GLASS -> current.copy(
@@ -318,7 +333,7 @@ class SettingsManager(private val context: Context) {
                     backgroundColorHex = 0xFF121C2DL,
                     borderColorHex = 0xFFE0F2FEL,
                     glowColorHex = 0xFF7DD3FCL,
-                    backgroundAlpha = 0.54f,
+                    backgroundAlpha = 0.56f,
                     borderIntensity = 0.90f
                 )
             }
@@ -335,18 +350,6 @@ class SettingsManager(private val context: Context) {
             prefs[Keys.SAVED_SNAPSHOT_ALPHA] = current.backgroundAlpha
             prefs[Keys.SAVED_SNAPSHOT_BLUR] = current.blurIntensityDp
             prefs[Keys.SAVED_SNAPSHOT_GLOW] = current.glowColorHex
-        }
-    }
-
-    suspend fun restoreSavedCustomPreset() {
-        context.nexusDataStore.edit { prefs ->
-            if (prefs[Keys.HAS_SAVED_CUSTOM] != true) return@edit
-            prefs[Keys.CAPSULE_WIDTH] = prefs[Keys.SAVED_SNAPSHOT_WIDTH] ?: 184f
-            prefs[Keys.CAPSULE_HEIGHT] = prefs[Keys.SAVED_SNAPSHOT_HEIGHT] ?: 36f
-            prefs[Keys.CORNER_RADIUS] = prefs[Keys.SAVED_SNAPSHOT_RADIUS] ?: 24f
-            prefs[Keys.BG_ALPHA] = prefs[Keys.SAVED_SNAPSHOT_ALPHA] ?: 0.68f
-            prefs[Keys.BLUR_INTENSITY] = prefs[Keys.SAVED_SNAPSHOT_BLUR] ?: 26f
-            prefs[Keys.GLOW_COLOR] = prefs[Keys.SAVED_SNAPSHOT_GLOW] ?: 0xFF38BDF8L
         }
     }
 

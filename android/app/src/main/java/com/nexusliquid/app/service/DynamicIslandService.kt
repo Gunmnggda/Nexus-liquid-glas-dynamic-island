@@ -63,6 +63,7 @@ class DynamicIslandService : Service() {
     private lateinit var overlayManager: OverlayManager
     private var audioManager: AudioManager? = null
     private var lastChargingState: Boolean? = null
+    private var didDisableSystemHeadsUp = false
 
     private val batteryReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -91,7 +92,7 @@ class DynamicIslandService : Service() {
             val active = !configs.isNullOrEmpty()
             LiveActivityManager.updateAudioActivity(
                 isActive = active,
-                label = if (active) "Audio Output Active" else "Idle"
+                label = if (active) "Output Audio Aktif" else "Siaga"
             )
         }
     }
@@ -109,7 +110,6 @@ class DynamicIslandService : Service() {
 
         promoteToForeground()
 
-        // Only attach overlay if SYSTEM_ALERT_WINDOW is granted
         if (PermissionManager.snapshot(this).overlayGranted) {
             overlayManager.attach()
         } else {
@@ -135,17 +135,43 @@ class DynamicIslandService : Service() {
         serviceScope.launch {
             settingsManager.settingsFlow.collectLatest { settings ->
                 if (!settings.isServiceEnabled) {
+                    restoreSystemHeadsUpIfNeeded()
                     stopSelf()
                 } else if (!PermissionManager.snapshot(this@DynamicIslandService).overlayGranted) {
                     settingsManager.update { it.copy(isServiceEnabled = false) }
+                    restoreSystemHeadsUpIfNeeded()
                     stopSelf()
+                } else {
+                    syncSystemHeadsUpSuppression(settings.suppressSystemHeadsUp)
                 }
             }
         }
     }
 
+    private fun syncSystemHeadsUpSuppression(shouldSuppress: Boolean) {
+        val perms = PermissionManager.snapshot(this)
+        if (!perms.writeSecureSettingsGranted) return
+
+        if (shouldSuppress && perms.systemHeadsUpEnabled) {
+            if (PermissionManager.setSystemHeadsUpEnabled(this, false)) {
+                didDisableSystemHeadsUp = true
+            }
+        } else if (!shouldSuppress && didDisableSystemHeadsUp) {
+            PermissionManager.setSystemHeadsUpEnabled(this, true)
+            didDisableSystemHeadsUp = false
+        }
+    }
+
+    private fun restoreSystemHeadsUpIfNeeded() {
+        if (didDisableSystemHeadsUp) {
+            PermissionManager.setSystemHeadsUpEnabled(this, true)
+            didDisableSystemHeadsUp = false
+        }
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
+            restoreSystemHeadsUpIfNeeded()
             stopSelf()
             return START_NOT_STICKY
         }
@@ -188,6 +214,7 @@ class DynamicIslandService : Service() {
     }
 
     override fun onDestroy() {
+        restoreSystemHeadsUpIfNeeded()
         runCatching { unregisterReceiver(batteryReceiver) }
         runCatching { audioManager?.unregisterAudioPlaybackCallback(audioPlaybackCallback) }
         mediaSessionManager.stopListening()
