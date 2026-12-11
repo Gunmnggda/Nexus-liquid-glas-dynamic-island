@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nexusliquid.app.live.ActivityFeedbackManager
 import com.nexusliquid.app.model.DesignPreset
 import com.nexusliquid.app.model.GlassThemeMode
 import com.nexusliquid.app.model.IslandSettings
@@ -110,7 +111,15 @@ fun AppearanceScreen(
                                     color = if (selected) swatch.second else Color.White.copy(alpha = 0.16f),
                                     shape = RoundedCornerShape(16.dp)
                                 )
-                                .clickable { scope.launch { settingsManager.applyGlassTheme(theme) } }
+                                .clickable {
+                                    scope.launch {
+                                        settingsManager.applyGlassTheme(theme)
+                                        ActivityFeedbackManager.showSuccess(
+                                            title = "Tema Diterapkan",
+                                            message = "${theme.displayName} kini aktif di seluruh aplikasi."
+                                        )
+                                    }
+                                }
                                 .padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -170,7 +179,15 @@ fun AppearanceScreen(
                                     if (selected) palette.accent else Color.White.copy(alpha = 0.14f),
                                     RoundedCornerShape(16.dp)
                                 )
-                                .clickable { scope.launch { settingsManager.applyDesignPreset(preset) } }
+                                .clickable {
+                                    scope.launch {
+                                        settingsManager.applyDesignPreset(preset)
+                                        ActivityFeedbackManager.showSuccess(
+                                            title = "Preset Desain Aktif",
+                                            message = "Gaya ${preset.displayName} telah diterapkan ke Island."
+                                        )
+                                    }
+                                }
                                 .padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {

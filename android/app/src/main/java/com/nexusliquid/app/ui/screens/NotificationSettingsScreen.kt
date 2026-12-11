@@ -54,6 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nexusliquid.app.live.ActivityFeedbackManager
 import com.nexusliquid.app.live.LiveActivityManager
 import com.nexusliquid.app.model.IslandSettings
 import com.nexusliquid.app.model.NotificationAnimStyle
@@ -228,7 +229,13 @@ fun NotificationSettingsScreen(
                             subtitle = "Cegah notifikasi ganda muncul di bawah Dynamic Island",
                             checked = settings.suppressSystemHeadsUp,
                             onCheckedChange = { checked ->
-                                scope.launch { settingsManager.update { it.copy(suppressSystemHeadsUp = checked) } }
+                                scope.launch {
+                                    settingsManager.update { it.copy(suppressSystemHeadsUp = checked) }
+                                    ActivityFeedbackManager.showSuccess(
+                                        title = if (checked) "Blokir Pop-up Aktif" else "Blokir Pop-up Nonaktif",
+                                        message = if (checked) "Pop-up bawaan akan ditekan saat Dynamic Island menyala." else "Pop-up bawaan sistem diizinkan tampil."
+                                    )
+                                }
                             }
                         )
                         GlassSwitchRow(
@@ -236,7 +243,13 @@ fun NotificationSettingsScreen(
                             subtitle = "Ambil alih banner masuk ke Island agar pop-up Samsung tidak menumpuk",
                             checked = settings.instantReplaceHeadsUpWithoutAdb,
                             onCheckedChange = { checked ->
-                                scope.launch { settingsManager.update { it.copy(instantReplaceHeadsUpWithoutAdb = checked) } }
+                                scope.launch {
+                                    settingsManager.update { it.copy(instantReplaceHeadsUpWithoutAdb = checked) }
+                                    ActivityFeedbackManager.showSuccess(
+                                        title = if (checked) "Pengganti Instan Aktif" else "Pengganti Instan Nonaktif",
+                                        message = if (checked) "Notifikasi masuk langsung dialihkan ke Liquid Glass Island." else "Mode pengalihan instan dimatikan."
+                                    )
+                                }
                             }
                         )
                         GlassSwitchRow(
@@ -244,7 +257,13 @@ fun NotificationSettingsScreen(
                             subtitle = "Buka kartu notifikasi kaca secara halus setiap ada pesan masuk",
                             checked = settings.autoExpandNotificationPopup,
                             onCheckedChange = { checked ->
-                                scope.launch { settingsManager.update { it.copy(autoExpandNotificationPopup = checked) } }
+                                scope.launch {
+                                    settingsManager.update { it.copy(autoExpandNotificationPopup = checked) }
+                                    ActivityFeedbackManager.showInfo(
+                                        title = if (checked) "Ekspansi Otomatis Aktif" else "Mode Kapsul Ringkas",
+                                        message = if (checked) "Notifikasi baru otomatis melebar sebagai kartu Liquid Glass." else "Notifikasi baru tampil sebagai kapsul mini."
+                                    )
+                                }
                             }
                         )
                         Spacer(Modifier.height(10.dp))
@@ -255,8 +274,20 @@ fun NotificationSettingsScreen(
                             LiquidGlassButton(
                                 text = if (adbCopied) "Perintah ADB Tersalin" else "Salin Perintah ADB",
                                 onClick = {
-                                    PermissionManager.copyAdbCommand(context)
-                                    adbCopied = true
+                                    runCatching { PermissionManager.copyAdbCommand(context) }
+                                        .onSuccess {
+                                            adbCopied = true
+                                            ActivityFeedbackManager.showSuccess(
+                                                title = "Perintah ADB Disalin",
+                                                message = "Jalankan via ADB atau LADB agar pop-up bawaan berhenti otomatis."
+                                            )
+                                        }
+                                        .onFailure {
+                                            ActivityFeedbackManager.showFailure(
+                                                title = "Gagal Menyalin",
+                                                message = "Tidak dapat menyalin perintah ADB ke papan klip."
+                                            )
+                                        }
                                 },
                                 primary = false,
                                 icon = Icons.Rounded.ContentCopy,
@@ -291,7 +322,13 @@ fun NotificationSettingsScreen(
                                 LiquidGlassChip(
                                     label = "Bersihkan Semua",
                                     selected = false,
-                                    onClick = onClearAllDismissible,
+                                    onClick = {
+                                        onClearAllDismissible()
+                                        ActivityFeedbackManager.showSuccess(
+                                            title = "Riwayat Dibersihkan",
+                                            message = "Semua notifikasi yang dapat dihapus telah dibersihkan."
+                                        )
+                                    },
                                     accentColor = Color(0xFFF87171)
                                 )
                             }
@@ -350,7 +387,13 @@ fun NotificationSettingsScreen(
                                                     .size(30.dp)
                                                     .clip(CircleShape)
                                                     .background(Color(0xFFEF4444).copy(alpha = 0.16f))
-                                                    .clickable { onDismissSingle(notif.key) },
+                                                    .clickable {
+                                                        onDismissSingle(notif.key)
+                                                        ActivityFeedbackManager.showInfo(
+                                                            title = "Notifikasi Dihapus",
+                                                            message = "Notifikasi ${notif.appName} dibersihkan dari Pusat Kaca."
+                                                        )
+                                                    },
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 Icon(

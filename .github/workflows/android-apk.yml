@@ -1,15 +1,19 @@
-name: Build NEXUS LIQUID Android APK
+name: Build NEXUS LIQUID Release APK
 
 on:
   push:
     branches: [ main, master ]
+    tags: [ 'v*' ]
     paths:
       - 'android/**'
       - '.github/workflows/android-apk.yml'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
-  build-apk:
+  build-release-apk:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -25,6 +29,12 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
+      - name: Cache signing keystore for seamless APK updates
+        uses: actions/cache@v4
+        with:
+          path: ~/.android
+          key: nexus-liquid-signing-v1
+
       - name: Setup Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -36,24 +46,56 @@ jobs:
             yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
           fi
 
-      - name: Build Debug & Release APKs
-        run: gradle assembleDebug assembleRelease --no-daemon --stacktrace
-
-      - name: Upload NEXUS LIQUID APKs
-        uses: actions/upload-artifact@v4
-        with:
-          name: nexus-liquid-apks
-          retention-days: 30
-          path: |
-            android/app/build/outputs/apk/debug/*.apk
-            android/app/build/outputs/apk/release/*.apk
-
-      - name: Write Build Summary
+      - name: Determine Release Version
+        id: meta
         run: |
-          echo "### NEXUS LIQUID APK Build Ready" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG_NAME="${GITHUB_REF_NAME}"
+            VERSION_NAME="${GITHUB_REF_NAME#v}"
+          else
+            VERSION_NAME="1.0.${GITHUB_RUN_NUMBER}"
+            TAG_NAME="v${VERSION_NAME}"
+          fi
+          VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))
+          APK_NAME="nexus-liquid-v${VERSION_NAME}-release.apk"
+          echo "tag_name=${TAG_NAME}" >> "$GITHUB_OUTPUT"
+          echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Build Release APK Only
+        run: |
+          gradle assembleRelease \
+            -PversionCode="${{ steps.meta.outputs.version_code }}" \
+            -PversionName="${{ steps.meta.outputs.version_name }}" \
+            -PgithubRepo="${{ github.repository }}" \
+            --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk "${{ steps.meta.outputs.apk_name }}"
+          ls -lh "${{ steps.meta.outputs.apk_name }}"
+
+      - name: Publish Raw Release APK to GitHub Releases (No ZIP)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag_name }}"
+          VER="${{ steps.meta.outputs.version_name }}"
+          APK="${{ steps.meta.outputs.apk_name }}"
+          NOTES="Rilis resmi NEXUS LIQUID v${VER}. Unduh file .apk langsung tanpa arsip ZIP."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" \
+              --title "NEXUS LIQUID v${VER}" \
+              --notes "$NOTES" \
+              --latest
+          fi
+
+      - name: Write Release Summary
+        run: |
+          TAG="${{ steps.meta.outputs.tag_name }}"
+          APK="${{ steps.meta.outputs.apk_name }}"
+          echo "### NEXUS LIQUID Release APK Siap Diunduh Langsung" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "Download **nexus-liquid-apks** from the **Artifacts** section below to obtain:" >> "$GITHUB_STEP_SUMMARY"
-          echo "- \`app-debug.apk\` (installable immediately for testing)" >> "$GITHUB_STEP_SUMMARY"
-          echo "- \`app-release.apk\` (minified & resource-shrunk release build)" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          ls -lh app/build/outputs/apk/debug/*.apk app/build/outputs/apk/release/*.apk >> "$GITHUB_STEP_SUMMARY" || true
+          echo "- **Versi:** \`${TAG}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **File APK Langsung (Tanpa ZIP):** [${APK}](https://github.com/${{ github.repository }}/releases/download/${TAG}/${APK})" >> "$GITHUB_STEP_SUMMARY"
+          ls -lh "${APK}" >> "$GITHUB_STEP_SUMMARY" || true

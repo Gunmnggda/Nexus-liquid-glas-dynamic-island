@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nexusliquid.app.live.ActivityFeedbackManager
 import com.nexusliquid.app.permissions.PermissionManager
 import com.nexusliquid.app.permissions.PermissionSnapshot
 import com.nexusliquid.app.ui.components.LiquidGlassButton
@@ -147,8 +148,20 @@ fun PermissionsScreen(
                     LiquidGlassButton(
                         text = if (adbCopied) "Perintah Tersalin" else "Salin Perintah ADB",
                         onClick = {
-                            PermissionManager.copyAdbCommand(context)
-                            adbCopied = true
+                            runCatching { PermissionManager.copyAdbCommand(context) }
+                                .onSuccess {
+                                    adbCopied = true
+                                    ActivityFeedbackManager.showSuccess(
+                                        title = "Perintah ADB Disalin",
+                                        message = "Tempel di terminal komputer atau LADB untuk mengaktifkan blokir pop-up sistem."
+                                    )
+                                }
+                                .onFailure {
+                                    ActivityFeedbackManager.showFailure(
+                                        title = "Gagal Menyalin Perintah",
+                                        message = "Tidak dapat mengakses papan klip perangkat."
+                                    )
+                                }
                         },
                         primary = !adbGranted,
                         icon = Icons.Rounded.ContentCopy,

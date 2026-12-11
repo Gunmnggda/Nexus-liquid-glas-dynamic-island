@@ -9,11 +9,18 @@ android {
     compileSdk = 35
 
     defaultConfig {
+        val ciVersionCode = (project.findProperty("versionCode") as? String)?.toIntOrNull() ?: 100
+        val ciVersionName = (project.findProperty("versionName") as? String)?.takeIf { it.isNotBlank() } ?: "1.0.0"
+        val ciGithubRepo = (project.findProperty("githubRepo") as? String)?.takeIf { it.isNotBlank() }
+            ?: "gunXofficial/Nexus-liquid-glas-dynamic-island"
+
         applicationId = "com.nexusliquid.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 100
-        versionName = "1.0.0"
+        versionCode = ciVersionCode
+        versionName = ciVersionName
+
+        buildConfigField("String", "GITHUB_REPO", "\"$ciGithubRepo\"")
 
         vectorDrawables {
             useSupportLibrary = true

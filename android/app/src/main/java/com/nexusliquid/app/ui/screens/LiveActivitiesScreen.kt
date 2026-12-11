@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nexusliquid.app.live.ActivityFeedbackManager
 import com.nexusliquid.app.live.LiveActivityManager
 import com.nexusliquid.app.ui.components.LiquidGlassButton
 import com.nexusliquid.app.ui.components.LiquidGlassCard
@@ -80,26 +81,51 @@ fun LiveActivitiesScreen(
                     LiquidGlassChip(
                         label = "1 menit",
                         selected = false,
-                        onClick = { LiveActivityManager.startTimer(60L, "Timer 1m") },
+                        onClick = {
+                            LiveActivityManager.startTimer(60L, "Timer 1m")
+                            ActivityFeedbackManager.showSuccess(
+                                title = "Timer 1 Menit Aktif",
+                                message = "Menghitung mundur di Dynamic Island."
+                            )
+                        },
                         accentColor = Color(0xFFF59E0B)
                     )
                     LiquidGlassChip(
                         label = "5 menit",
                         selected = false,
-                        onClick = { LiveActivityManager.startTimer(300L, "Fokus 5m") },
+                        onClick = {
+                            LiveActivityManager.startTimer(300L, "Fokus 5m")
+                            ActivityFeedbackManager.showSuccess(
+                                title = "Timer Fokus 5 Menit Aktif",
+                                message = "Menghitung mundur di Dynamic Island."
+                            )
+                        },
                         accentColor = Color(0xFFF59E0B)
                     )
                     if (timer.isActive) {
                         LiquidGlassChip(
                             label = if (timer.isPaused) "Lanjutkan" else "Jeda",
                             selected = true,
-                            onClick = { LiveActivityManager.toggleTimerPause() },
+                            onClick = {
+                                val wasPaused = timer.isPaused
+                                LiveActivityManager.toggleTimerPause()
+                                ActivityFeedbackManager.showInfo(
+                                    title = if (wasPaused) "Timer Dilanjutkan" else "Timer Dijeda",
+                                    message = "Status timer diperbarui di Dynamic Island."
+                                )
+                            },
                             accentColor = Color(0xFFF59E0B)
                         )
                         LiquidGlassChip(
                             label = "Hentikan",
                             selected = false,
-                            onClick = { LiveActivityManager.stopTimer() },
+                            onClick = {
+                                LiveActivityManager.stopTimer()
+                                ActivityFeedbackManager.showInfo(
+                                    title = "Timer Dihentikan",
+                                    message = "Timer dihapus dari tumpukan aktif."
+                                )
+                            },
                             accentColor = Color(0xFFEF4444)
                         )
                     }
@@ -128,8 +154,19 @@ fun LiveActivitiesScreen(
                     LiquidGlassButton(
                         text = if (stopwatch.isRunning) "Jeda" else if (stopwatch.isActive) "Lanjutkan" else "Mulai",
                         onClick = {
-                            if (stopwatch.isRunning) LiveActivityManager.pauseStopwatch()
-                            else LiveActivityManager.startOrResumeStopwatch()
+                            if (stopwatch.isRunning) {
+                                LiveActivityManager.pauseStopwatch()
+                                ActivityFeedbackManager.showInfo(
+                                    title = "Stopwatch Dijeda",
+                                    message = "Catatan waktu dijeda sementara."
+                                )
+                            } else {
+                                LiveActivityManager.startOrResumeStopwatch()
+                                ActivityFeedbackManager.showSuccess(
+                                    title = "Stopwatch Berjalan",
+                                    message = "Penghitung waktu aktif di Dynamic Island."
+                                )
+                            }
                         },
                         primary = true,
                         modifier = Modifier.weight(1f)
@@ -137,7 +174,13 @@ fun LiveActivitiesScreen(
                     if (stopwatch.isActive) {
                         LiquidGlassButton(
                             text = "Atur Ulang",
-                            onClick = { LiveActivityManager.resetStopwatch() },
+                            onClick = {
+                                LiveActivityManager.resetStopwatch()
+                                ActivityFeedbackManager.showInfo(
+                                    title = "Stopwatch Direset",
+                                    message = "Waktu dikembalikan ke 00:00.0."
+                                )
+                            },
                             primary = false,
                             modifier = Modifier.weight(1f)
                         )
@@ -176,6 +219,10 @@ fun LiveActivitiesScreen(
                             levelPercent = battery.levelPercent,
                             isCharging = battery.isCharging,
                             triggerBanner = true
+                        )
+                        ActivityFeedbackManager.showSuccess(
+                            title = "Pratinjau Baterai Dikirim",
+                            message = "Status baterai ${battery.levelPercent}% ditampilkan di Dynamic Island."
                         )
                     },
                     primary = false,

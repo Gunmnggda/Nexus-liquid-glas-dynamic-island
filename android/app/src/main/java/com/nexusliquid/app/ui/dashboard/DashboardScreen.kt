@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nexusliquid.app.AppRoute
+import com.nexusliquid.app.live.ActivityFeedbackManager
 import com.nexusliquid.app.live.LiveActivityManager
 import com.nexusliquid.app.media.MediaSessionManager
 import com.nexusliquid.app.model.IslandSettings
@@ -259,7 +260,13 @@ fun DashboardScreen(
                     if (stackedBack.isNotEmpty()) {
                         LiquidGlassButton(
                             text = "Tukar",
-                            onClick = { LiveActivityManager.swapToNextActivity() },
+                            onClick = {
+                                LiveActivityManager.swapToNextActivity()
+                                ActivityFeedbackManager.showInfo(
+                                    title = "Tumpukan Ditukar",
+                                    message = "Menampilkan aktivitas di belakang ke bagian depan Island."
+                                )
+                            },
                             primary = false,
                             icon = Icons.Rounded.SwapHoriz,
                             modifier = Modifier.weight(0.9f)
@@ -298,18 +305,36 @@ fun DashboardScreen(
                     LiquidGlassChip(
                         label = "Timer Fokus 5m",
                         selected = false,
-                        onClick = { LiveActivityManager.startTimer(300L, "Fokus 5m") }
+                        onClick = {
+                            LiveActivityManager.startTimer(300L, "Fokus 5m")
+                            ActivityFeedbackManager.showSuccess(
+                                title = "Timer Fokus Dimulai",
+                                message = "Timer hitung mundur 5 menit aktif di Dynamic Island."
+                            )
+                        }
                     )
                     LiquidGlassChip(
                         label = "Mulai Stopwatch",
                         selected = false,
-                        onClick = { LiveActivityManager.startOrResumeStopwatch() }
+                        onClick = {
+                            LiveActivityManager.startOrResumeStopwatch()
+                            ActivityFeedbackManager.showSuccess(
+                                title = "Stopwatch Dimulai",
+                                message = "Stopwatch kini berjalan di Dynamic Island."
+                            )
+                        }
                     )
                     if (stackedBack.isNotEmpty()) {
                         LiquidGlassChip(
                             label = "Tukar Tumpukan (${activeStack.size})",
                             selected = true,
-                            onClick = { LiveActivityManager.swapToNextActivity() }
+                            onClick = {
+                                LiveActivityManager.swapToNextActivity()
+                                ActivityFeedbackManager.showInfo(
+                                    title = "Tumpukan Ditukar",
+                                    message = "Berpindah ke aktivitas berikutnya."
+                                )
+                            }
                         )
                     }
                 }

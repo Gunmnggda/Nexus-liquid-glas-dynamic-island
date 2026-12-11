@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nexusliquid.app.live.ActivityFeedbackManager
 import com.nexusliquid.app.live.LiveActivityManager
 import com.nexusliquid.app.model.ExpandAnimationStyle
 import com.nexusliquid.app.model.IslandSettings
@@ -472,6 +473,10 @@ fun IslandCustomizerScreen(
                                 scope.launch {
                                     settingsManager.saveCustomPresetSnapshot()
                                     statusBanner = "Preset kustom berhasil disimpan"
+                                    ActivityFeedbackManager.showSuccess(
+                                        title = "Preset Kustom Disimpan",
+                                        message = "Konfigurasi ukuran & efek kaca Anda berhasil disimpan."
+                                    )
                                 }
                             },
                             primary = false,
@@ -480,7 +485,13 @@ fun IslandCustomizerScreen(
                         )
                         LiquidGlassButton(
                             text = "Terapkan",
-                            onClick = { statusBanner = "Perubahan disinkronkan ke overlay aktif" },
+                            onClick = {
+                                statusBanner = "Perubahan disinkronkan ke overlay aktif"
+                                ActivityFeedbackManager.showSuccess(
+                                    title = "Kustomisasi Diterapkan",
+                                    message = "Tampilan Dynamic Island langsung diperbarui."
+                                )
+                            },
                             primary = true,
                             icon = Icons.Rounded.Check,
                             modifier = Modifier.weight(1f)
@@ -502,6 +513,10 @@ fun IslandCustomizerScreen(
                 scope.launch {
                     settingsManager.resetDefaults()
                     statusBanner = "Pengaturan dikembalikan ke bawaan pabrik"
+                    ActivityFeedbackManager.showInfo(
+                        title = "Pengaturan Direset",
+                        message = "Konfigurasi Dynamic Island dikembalikan ke bawaan awal."
+                    )
                 }
             },
             onDismiss = { showResetDialog = false }

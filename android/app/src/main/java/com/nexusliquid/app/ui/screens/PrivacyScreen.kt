@@ -70,13 +70,13 @@ fun PrivacyScreen(
         item {
             LiquidGlassCard(accentColor = palette.accent) {
                 Text(
-                    text = "100% Diproses di Perangkat",
+                    text = "Data Notifikasi 100% di Perangkat",
                     style = MaterialTheme.typography.titleMedium,
                     color = palette.textPrimary
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "NEXUS LIQUID tidak memiliki izin INTERNET di AndroidManifest.xml. Seluruh isi notifikasi, foto pengirim, dan info pemutar musik hanya diproses secara lokal di memori perangkat Anda.",
+                    text = "Akses jaringan internet hanya digunakan untuk memeriksa dan mengunduh paket pembaruan APK Release resmi dari GitHub Releases. Seluruh isi notifikasi, foto pengirim, dan info pemutar musik tetap diproses secara lokal dan tidak pernah dikirim ke server mana pun.",
                     fontSize = 13.sp,
                     color = palette.textSecondary
                 )

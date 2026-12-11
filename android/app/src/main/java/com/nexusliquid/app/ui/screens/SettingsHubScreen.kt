@@ -13,6 +13,7 @@ import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.nexusliquid.app.AppRoute
 import com.nexusliquid.app.BuildConfig
+import com.nexusliquid.app.live.ActivityFeedbackManager
 import com.nexusliquid.app.model.IslandSettings
 import com.nexusliquid.app.permissions.PermissionSnapshot
 import com.nexusliquid.app.settings.SettingsManager
@@ -42,6 +44,7 @@ fun SettingsHubScreen(
     settings: IslandSettings,
     settingsManager: SettingsManager,
     permissionSnapshot: PermissionSnapshot,
+    onCheckUpdates: () -> Unit,
     onNavigate: (AppRoute) -> Unit
 ) {
     val palette = LocalLiquidGlassPalette.current
@@ -57,7 +60,7 @@ fun SettingsHubScreen(
             item {
                 LiquidGlassTopHeader(
                     title = "Pengaturan & Sistem",
-                    subtitle = "Izin, kompatibilitas Samsung One UI, privasi & informasi APK"
+                    subtitle = "Izin, pembaruan otomatis GitHub, privasi & informasi APK"
                 )
             }
 
@@ -74,10 +77,26 @@ fun SettingsHubScreen(
                         subtitle = "Pulihkan Dynamic Island otomatis setelah ponsel Galaxy dinyalakan ulang",
                         checked = settings.autoStartOnBoot,
                         onCheckedChange = { checked ->
-                            scope.launch { settingsManager.update { it.copy(autoStartOnBoot = checked) } }
+                            scope.launch {
+                                settingsManager.update { it.copy(autoStartOnBoot = checked) }
+                                ActivityFeedbackManager.showSuccess(
+                                    title = if (checked) "Auto-Start Diaktifkan" else "Auto-Start Dimatikan",
+                                    message = if (checked) "Dynamic Island akan pulih otomatis saat ponsel menyala." else "Layanan tidak dijalankan otomatis saat boot."
+                                )
+                            }
                         }
                     )
                 }
+            }
+
+            item {
+                DashboardMenuRow(
+                    icon = Icons.Rounded.SystemUpdate,
+                    title = "Periksa Pembaruan Otomatis GitHub",
+                    subtitle = "Versi terpasang v${BuildConfig.VERSION_NAME} · Cek rilis APK Release terbaru",
+                    accentColor = Color(0xFF38BDF8),
+                    onClick = onCheckUpdates
+                )
             }
 
             item {
@@ -107,8 +126,8 @@ fun SettingsHubScreen(
             item {
                 DashboardMenuRow(
                     icon = Icons.Rounded.Code,
-                    title = "Sinkronisasi GitHub & Build APK",
-                    subtitle = "Alur kerja otomatis APK Debug & Release di GitHub Actions",
+                    title = "Rilis APK Release Langsung (Tanpa ZIP)",
+                    subtitle = "GitHub Releases menerbitkan file .apk siap pasang otomatis",
                     accentColor = palette.accent,
                     onClick = { showApkDialog = true }
                 )
@@ -127,8 +146,8 @@ fun SettingsHubScreen(
 
         LiquidGlassDialog(
             visible = showApkDialog,
-            title = "Sinkronisasi GitHub & Build APK",
-            message = "Dorong repositori ini ke GitHub. Workflow .github/workflows/android-apk.yml akan otomatis membangun paket APK Debug dan Release (nexus-liquid-apks) pada menu Actions.",
+            title = "Rilis APK Release GitHub (Tanpa ZIP)",
+            message = "Setiap pembaruan yang didorong ke GitHub otomatis membangun hanya file APK Release dan menerbitkannya langsung di halaman GitHub Releases tanpa dibungkus ZIP, sehingga langsung bisa diunduh dan diperbarui otomatis di dalam APK.",
             confirmLabel = "Mengerti",
             dismissLabel = "Tutup",
             accentColor = palette.accent,

@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nexusliquid.app.live.ActivityFeedbackManager
 import com.nexusliquid.app.media.MediaSessionManager
 import com.nexusliquid.app.ui.components.LiquidGlassButton
 import com.nexusliquid.app.ui.components.LiquidGlassCard
@@ -82,7 +83,21 @@ fun MusicPlayerScreen(
                         .clip(RoundedCornerShape(14.dp))
                         .background(Color.White.copy(alpha = 0.09f))
                         .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(14.dp))
-                        .clickable { mediaSessionManager.refresh() },
+                        .clickable {
+                            mediaSessionManager.refresh()
+                            val currentMedia = mediaSessionManager.mediaState.value
+                            if (currentMedia.isActive) {
+                                ActivityFeedbackManager.showSuccess(
+                                    title = "Sesi Media Terhubung",
+                                    message = "Memutar ${currentMedia.title} di ${currentMedia.appName}."
+                                )
+                            } else {
+                                ActivityFeedbackManager.showFailure(
+                                    title = "Sesi Media Tidak Ditemukan",
+                                    message = "Putar lagu di aplikasi musik dan pastikan Akses Notifikasi aktif."
+                                )
+                            }
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -249,7 +264,13 @@ fun MusicPlayerScreen(
                 Spacer(Modifier.height(14.dp))
                 LiquidGlassButton(
                     text = "Buka ${media.appName}",
-                    onClick = { mediaSessionManager.launchPlayerApp() },
+                    onClick = {
+                        mediaSessionManager.launchPlayerApp()
+                        ActivityFeedbackManager.showInfo(
+                            title = "Membuka Pemutar Musik",
+                            message = "Beralih ke ${media.appName}..."
+                        )
+                    },
                     primary = false,
                     icon = Icons.AutoMirrored.Rounded.OpenInNew,
                     modifier = Modifier.fillMaxWidth()
