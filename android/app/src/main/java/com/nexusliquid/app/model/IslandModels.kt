@@ -6,13 +6,13 @@ import android.graphics.Bitmap
 enum class DesignPreset(val displayName: String, val subtitle: String) {
     IOS_INSPIRED("Gaya iOS", "Kaca obsidian gelap dengan kilau tepi tajam"),
     ULTRA_MINIMAL("Ultra Minimal", "Kapsul kaca tipis yang menyatu dengan kamera layar"),
-    PREMIUM_FROSTED("Frosted Premium", "Difusi Liquid Glass seimbang dengan pendar cahaya adaptif"),
+    PREMIUM_FROSTED("Obsidian Neon", "Kaca obsidian pekat dengan pendar ungu neon & kilau kristal"),
     NEON_GLASS("Kaca Neon", "Tepi prisma bercahaya tinggi dengan pendar atmosferik")
 }
 
 enum class GlassThemeMode(val displayName: String, val subtitle: String) {
     PURE_LIQUID_GLASS("Kaca Cair Murni", "Kaca obsidian gelap dengan kilau es kristal"),
-    PURPLE_GLASS("Kaca Ungu", "Kedalaman ametis kosmik dengan bias ungu lembut"),
+    PURPLE_GLASS("Obsidian Ungu", "Kedalaman obsidian pekat dengan pendar ungu neon khas NEXUS"),
     PINK_GLASS("Kaca Merah Muda", "Kaca kuarsa mawar dengan tepi magenta bercahaya"),
     BLUE_GLASS("Kaca Biru", "Kedalaman safir biru dengan pendar elektrik lembut"),
     CRYSTAL_GLASS("Kaca Kristal", "Kejernihan berlian tinggi dengan pantulan prismatik")
@@ -40,13 +40,13 @@ data class IslandSettings(
     val isServiceEnabled: Boolean = false,
     val autoStartOnBoot: Boolean = true,
     val designPreset: DesignPreset = DesignPreset.PREMIUM_FROSTED,
-    val glassTheme: GlassThemeMode = GlassThemeMode.PURE_LIQUID_GLASS,
+    val glassTheme: GlassThemeMode = GlassThemeMode.PURPLE_GLASS,
 
     // A. Ukuran & Bentuk
-    val capsuleWidthDp: Float = 204f,
+    val capsuleWidthDp: Float = 208f,
     val capsuleHeightDp: Float = 36f,
-    val expandedWidthDp: Float = 356f,
-    val expandedHeightDp: Float = 156f,
+    val expandedWidthDp: Float = 358f,
+    val expandedHeightDp: Float = 160f,
     val cornerRadiusDp: Float = 24f,
 
     // B. Posisi & Kamera Samsung Cutout
@@ -58,23 +58,23 @@ data class IslandSettings(
     val cameraCutoutWidthDp: Float = 32f,
 
     // C. Transparansi, Opasitas & Border
-    val backgroundAlpha: Float = 0.72f,
-    val transparency: Float = 0.90f,
-    val borderAlpha: Float = 0.48f,
-    val borderIntensity: Float = 0.75f,
-    val glassStrength: Float = 0.82f,
+    val backgroundAlpha: Float = 0.90f,
+    val transparency: Float = 0.94f,
+    val borderAlpha: Float = 0.68f,
+    val borderIntensity: Float = 0.92f,
+    val glassStrength: Float = 0.88f,
 
     // D. Blur & Kaca Buram
-    val blurIntensityDp: Float = 26f,
-    val frostedStrength: Float = 0.78f,
-    val miniBlurDp: Float = 22f,
-    val expandedBlurDp: Float = 30f,
+    val blurIntensityDp: Float = 20f,
+    val frostedStrength: Float = 0.72f,
+    val miniBlurDp: Float = 16f,
+    val expandedBlurDp: Float = 24f,
 
-    // E. Warna & Glow
-    val backgroundColorHex: Long = 0xFF0A1020,
-    val borderColorHex: Long = 0xFFFFFFFF,
-    val glowColorHex: Long = 0xFF38BDF8,
-    val glowIntensity: Float = 0.70f,
+    // E. Warna & Glow (Obsidian Neon Violet default)
+    val backgroundColorHex: Long = 0xFF080612L,
+    val borderColorHex: Long = 0xFFC084FCL,
+    val glowColorHex: Long = 0xFFA855F7L,
+    val glowIntensity: Float = 0.86f,
     val adaptiveGlowFromApp: Boolean = true,
 
     // F. Animasi
@@ -106,11 +106,19 @@ data class IslandSettings(
             "com.whatsapp.w4b",
             "com.instagram.android",
             "org.telegram.messenger",
+            "org.telegram.messenger.web",
+            "org.thunderdog.challegram",
+            "tw.nekomimi.nekogram",
             "com.facebook.katana",
             "com.facebook.orca",
             "com.zhiliaoapp.musically",
             "com.ss.android.ugc.trill",
-            "com.google.android.gm"
+            "com.google.android.gm",
+            "com.samsung.android.messaging",
+            "com.google.android.apps.messaging",
+            "com.discord",
+            "jp.naver.line.android",
+            "com.twitter.android"
         )
     }
 }
@@ -137,6 +145,38 @@ data class NotificationItem(
     val isSensitive: Boolean = false
 )
 
+data class IncomingCallState(
+    val key: String = "",
+    val isActive: Boolean = false,
+    val callerName: String = "",
+    val appName: String = "",
+    val appIconBitmap: Bitmap? = null,
+    val answerIntent: PendingIntent? = null,
+    val declineIntent: PendingIntent? = null,
+    val contentIntent: PendingIntent? = null
+)
+
+data class DownloadProgressState(
+    val key: String = "",
+    val isActive: Boolean = false,
+    val title: String = "Mengunduh...",
+    val progressPercent: Int = 0,
+    val detailText: String = "",
+    val appIconBitmap: Bitmap? = null,
+    val cancelIntent: PendingIntent? = null,
+    val contentIntent: PendingIntent? = null
+)
+
+data class DeviceMonitorSnapshot(
+    val ramUsedPercent: Int = 0,
+    val ramUsedMb: Long = 0L,
+    val ramTotalMb: Long = 0L,
+    val batteryPercent: Int = 0,
+    val batteryTempC: Float = 0f,
+    val isCharging: Boolean = false,
+    val networkLabel: String = "Online"
+)
+
 data class MediaState(
     val isActive: Boolean = false,
     val isPlaying: Boolean = false,
@@ -148,7 +188,7 @@ data class MediaState(
     val durationMs: Long = 0L,
     val positionMs: Long = 0L,
     val audioOutputDevice: String = "Speaker Ponsel",
-    val accentColorHex: Long = 0xFF38BDF8
+    val accentColorHex: Long = 0xFFA855F7
 )
 
 data class ScreenRecordingState(
@@ -191,12 +231,22 @@ sealed interface ActiveIslandMode {
 
     data object Idle : ActiveIslandMode {
         override val stackKey: String = "idle"
-        override val shortLabel: String = "Siaga"
+        override val shortLabel: String = "Online • 24/7"
+    }
+
+    data class IncomingCall(val call: IncomingCallState) : ActiveIslandMode {
+        override val stackKey: String = "call:${call.key}"
+        override val shortLabel: String = "Panggilan"
     }
 
     data class NotificationAlert(val item: NotificationItem) : ActiveIslandMode {
         override val stackKey: String = "notif:${item.key}"
         override val shortLabel: String = item.appName
+    }
+
+    data class DownloadProgress(val download: DownloadProgressState) : ActiveIslandMode {
+        override val stackKey: String = "download:${download.key}"
+        override val shortLabel: String = "Unduhan ${download.progressPercent}%"
     }
 
     data class MediaPlayback(val media: MediaState) : ActiveIslandMode {
@@ -227,5 +277,10 @@ sealed interface ActiveIslandMode {
     data class AudioIndicator(val audio: AudioActivityState) : ActiveIslandMode {
         override val stackKey: String = "audio"
         override val shortLabel: String = "Audio"
+    }
+
+    data object QuickPanel : ActiveIslandMode {
+        override val stackKey: String = "quick_panel"
+        override val shortLabel: String = "Panel Cepat"
     }
 }

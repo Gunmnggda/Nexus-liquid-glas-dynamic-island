@@ -97,7 +97,7 @@ class SettingsManager(private val context: Context) {
 
     private fun readFromPreferences(prefs: Preferences): IslandSettings {
         val presetName = prefs[Keys.DESIGN_PRESET] ?: DesignPreset.PREMIUM_FROSTED.name
-        val themeName = prefs[Keys.GLASS_THEME] ?: GlassThemeMode.PURE_LIQUID_GLASS.name
+        val themeName = prefs[Keys.GLASS_THEME] ?: GlassThemeMode.PURPLE_GLASS.name
         val priorityName = prefs[Keys.PRIORITY_FILTER] ?: NotificationPriorityFilter.ALL.name
         val expandName = prefs[Keys.EXPAND_STYLE] ?: ExpandAnimationStyle.SPRING.name
         val notifAnimName = prefs[Keys.NOTIF_ANIM_STYLE] ?: NotificationAnimStyle.SPRING_MORPH.name
@@ -106,11 +106,11 @@ class SettingsManager(private val context: Context) {
             isServiceEnabled = prefs[Keys.SERVICE_ENABLED] ?: false,
             autoStartOnBoot = prefs[Keys.AUTO_START_BOOT] ?: true,
             designPreset = runCatching { DesignPreset.valueOf(presetName) }.getOrDefault(DesignPreset.PREMIUM_FROSTED),
-            glassTheme = runCatching { GlassThemeMode.valueOf(themeName) }.getOrDefault(GlassThemeMode.PURE_LIQUID_GLASS),
-            capsuleWidthDp = prefs[Keys.CAPSULE_WIDTH] ?: 204f,
+            glassTheme = runCatching { GlassThemeMode.valueOf(themeName) }.getOrDefault(GlassThemeMode.PURPLE_GLASS),
+            capsuleWidthDp = prefs[Keys.CAPSULE_WIDTH] ?: 208f,
             capsuleHeightDp = prefs[Keys.CAPSULE_HEIGHT] ?: 36f,
-            expandedWidthDp = prefs[Keys.EXPANDED_WIDTH] ?: 356f,
-            expandedHeightDp = prefs[Keys.EXPANDED_HEIGHT] ?: 156f,
+            expandedWidthDp = prefs[Keys.EXPANDED_WIDTH] ?: 358f,
+            expandedHeightDp = prefs[Keys.EXPANDED_HEIGHT] ?: 160f,
             cornerRadiusDp = prefs[Keys.CORNER_RADIUS] ?: 24f,
             offsetXdp = prefs[Keys.OFFSET_X] ?: 0f,
             offsetYdp = prefs[Keys.OFFSET_Y] ?: 6f,
@@ -118,19 +118,19 @@ class SettingsManager(private val context: Context) {
             punchHoleOffsetDp = prefs[Keys.PUNCH_HOLE_OFFSET] ?: 0f,
             avoidCenterCameraCutout = prefs[Keys.AVOID_CENTER_CUTOUT] ?: true,
             cameraCutoutWidthDp = prefs[Keys.CAMERA_CUTOUT_WIDTH] ?: 32f,
-            backgroundAlpha = prefs[Keys.BG_ALPHA] ?: 0.72f,
-            transparency = prefs[Keys.TRANSPARENCY] ?: 0.90f,
-            borderAlpha = prefs[Keys.BORDER_ALPHA] ?: 0.48f,
-            borderIntensity = prefs[Keys.BORDER_INTENSITY] ?: 0.75f,
-            glassStrength = prefs[Keys.GLASS_STRENGTH] ?: 0.82f,
-            blurIntensityDp = prefs[Keys.BLUR_INTENSITY] ?: 26f,
-            frostedStrength = prefs[Keys.FROSTED_STRENGTH] ?: 0.78f,
-            miniBlurDp = prefs[Keys.MINI_BLUR] ?: 22f,
-            expandedBlurDp = prefs[Keys.EXPANDED_BLUR] ?: 30f,
-            backgroundColorHex = prefs[Keys.BG_COLOR] ?: 0xFF0A1020L,
-            borderColorHex = prefs[Keys.BORDER_COLOR] ?: 0xFFFFFFFFL,
-            glowColorHex = prefs[Keys.GLOW_COLOR] ?: 0xFF38BDF8L,
-            glowIntensity = prefs[Keys.GLOW_INTENSITY] ?: 0.70f,
+            backgroundAlpha = prefs[Keys.BG_ALPHA] ?: 0.90f,
+            transparency = prefs[Keys.TRANSPARENCY] ?: 0.94f,
+            borderAlpha = prefs[Keys.BORDER_ALPHA] ?: 0.68f,
+            borderIntensity = prefs[Keys.BORDER_INTENSITY] ?: 0.92f,
+            glassStrength = prefs[Keys.GLASS_STRENGTH] ?: 0.88f,
+            blurIntensityDp = prefs[Keys.BLUR_INTENSITY] ?: 20f,
+            frostedStrength = prefs[Keys.FROSTED_STRENGTH] ?: 0.72f,
+            miniBlurDp = prefs[Keys.MINI_BLUR] ?: 16f,
+            expandedBlurDp = prefs[Keys.EXPANDED_BLUR] ?: 24f,
+            backgroundColorHex = prefs[Keys.BG_COLOR] ?: 0xFF080612L,
+            borderColorHex = prefs[Keys.BORDER_COLOR] ?: 0xFFC084FCL,
+            glowColorHex = prefs[Keys.GLOW_COLOR] ?: 0xFFA855F7L,
+            glowIntensity = prefs[Keys.GLOW_INTENSITY] ?: 0.86f,
             adaptiveGlowFromApp = prefs[Keys.ADAPTIVE_GLOW] ?: true,
             animationSpeedMultiplier = prefs[Keys.ANIM_SPEED] ?: 1.0f,
             springDamping = prefs[Keys.SPRING_DAMPING] ?: 0.76f,
@@ -255,20 +255,21 @@ class SettingsManager(private val context: Context) {
                 )
                 DesignPreset.PREMIUM_FROSTED -> current.copy(
                     designPreset = preset,
-                    capsuleWidthDp = 204f,
+                    capsuleWidthDp = 208f,
                     capsuleHeightDp = 36f,
-                    expandedWidthDp = 356f,
-                    expandedHeightDp = 156f,
+                    expandedWidthDp = 358f,
+                    expandedHeightDp = 160f,
                     cornerRadiusDp = 24f,
-                    backgroundAlpha = 0.72f,
-                    transparency = 0.90f,
-                    borderAlpha = 0.48f,
-                    borderIntensity = 0.75f,
-                    miniBlurDp = 22f,
-                    expandedBlurDp = 30f,
-                    backgroundColorHex = 0xFF0A1020L,
-                    glowColorHex = 0xFF38BDF8L,
-                    glowIntensity = 0.70f,
+                    backgroundAlpha = 0.90f,
+                    transparency = 0.94f,
+                    borderAlpha = 0.68f,
+                    borderIntensity = 0.92f,
+                    miniBlurDp = 16f,
+                    expandedBlurDp = 24f,
+                    backgroundColorHex = 0xFF080612L,
+                    borderColorHex = 0xFFC084FCL,
+                    glowColorHex = 0xFFA855F7L,
+                    glowIntensity = 0.86f,
                     adaptiveGlowFromApp = true
                 )
                 DesignPreset.NEON_GLASS -> current.copy(
@@ -276,15 +277,16 @@ class SettingsManager(private val context: Context) {
                     capsuleWidthDp = 212f,
                     capsuleHeightDp = 38f,
                     expandedWidthDp = 362f,
-                    expandedHeightDp = 160f,
+                    expandedHeightDp = 164f,
                     cornerRadiusDp = 26f,
-                    backgroundAlpha = 0.62f,
-                    transparency = 0.88f,
-                    borderAlpha = 0.72f,
-                    borderIntensity = 0.92f,
-                    miniBlurDp = 28f,
-                    expandedBlurDp = 34f,
-                    backgroundColorHex = 0xFF0E0B24L,
+                    backgroundAlpha = 0.88f,
+                    transparency = 0.94f,
+                    borderAlpha = 0.78f,
+                    borderIntensity = 0.98f,
+                    miniBlurDp = 18f,
+                    expandedBlurDp = 26f,
+                    backgroundColorHex = 0xFF070514L,
+                    borderColorHex = 0xFFD8B4FEL,
                     glowColorHex = 0xFFC084FCL,
                     glowIntensity = 0.94f,
                     adaptiveGlowFromApp = true
@@ -298,43 +300,48 @@ class SettingsManager(private val context: Context) {
             when (theme) {
                 GlassThemeMode.PURE_LIQUID_GLASS -> current.copy(
                     glassTheme = theme,
-                    backgroundColorHex = 0xFF0A1020L,
+                    backgroundColorHex = 0xFF060914L,
                     borderColorHex = 0xFFFFFFFFL,
                     glowColorHex = 0xFF38BDF8L,
-                    backgroundAlpha = 0.72f,
-                    borderIntensity = 0.75f
+                    backgroundAlpha = 0.88f,
+                    borderAlpha = 0.56f,
+                    borderIntensity = 0.82f
                 )
                 GlassThemeMode.PURPLE_GLASS -> current.copy(
                     glassTheme = theme,
-                    backgroundColorHex = 0xFF150C28L,
-                    borderColorHex = 0xFFD8B4FEL,
+                    backgroundColorHex = 0xFF080612L,
+                    borderColorHex = 0xFFC084FCL,
                     glowColorHex = 0xFFA855F7L,
-                    backgroundAlpha = 0.66f,
-                    borderIntensity = 0.80f
+                    backgroundAlpha = 0.90f,
+                    borderAlpha = 0.68f,
+                    borderIntensity = 0.92f
                 )
                 GlassThemeMode.PINK_GLASS -> current.copy(
                     glassTheme = theme,
-                    backgroundColorHex = 0xFF210C1EL,
+                    backgroundColorHex = 0xFF140714L,
                     borderColorHex = 0xFFF9A8D4L,
                     glowColorHex = 0xFFEC4899L,
-                    backgroundAlpha = 0.66f,
-                    borderIntensity = 0.80f
+                    backgroundAlpha = 0.88f,
+                    borderAlpha = 0.64f,
+                    borderIntensity = 0.88f
                 )
                 GlassThemeMode.BLUE_GLASS -> current.copy(
                     glassTheme = theme,
-                    backgroundColorHex = 0xFF08142BL,
+                    backgroundColorHex = 0xFF060E1EL,
                     borderColorHex = 0xFF93C5FDL,
                     glowColorHex = 0xFF3B82F6L,
-                    backgroundAlpha = 0.68f,
-                    borderIntensity = 0.78f
+                    backgroundAlpha = 0.88f,
+                    borderAlpha = 0.62f,
+                    borderIntensity = 0.86f
                 )
                 GlassThemeMode.CRYSTAL_GLASS -> current.copy(
                     glassTheme = theme,
-                    backgroundColorHex = 0xFF121C2DL,
+                    backgroundColorHex = 0xFF0B1322L,
                     borderColorHex = 0xFFE0F2FEL,
                     glowColorHex = 0xFF7DD3FCL,
-                    backgroundAlpha = 0.56f,
-                    borderIntensity = 0.90f
+                    backgroundAlpha = 0.84f,
+                    borderAlpha = 0.72f,
+                    borderIntensity = 0.94f
                 )
             }
         }

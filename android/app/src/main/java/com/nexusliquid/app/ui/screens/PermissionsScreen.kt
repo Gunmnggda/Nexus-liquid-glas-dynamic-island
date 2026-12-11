@@ -177,6 +177,17 @@ fun PermissionsScreen(
                 }
             }
         }
+
+        item {
+            PermissionActionCard(
+                title = "6. Kontrol Kecerahan Layar (Opsional)",
+                granted = permissionSnapshot.writeSettingsGranted,
+                statusText = if (permissionSnapshot.writeSettingsGranted) "Aktif" else "Opsional",
+                description = "Mengizinkan penggeser kecerahan di Panel Cepat NEXUS Dynamic Island mengatur tingkat terang layar Samsung secara langsung.",
+                buttonLabel = if (permissionSnapshot.writeSettingsGranted) "Diizinkan — Ubah Pengaturan" else "Izinkan Ubah Kecerahan",
+                onClick = { PermissionManager.openWriteSettings(context) }
+            )
+        }
     }
 }
 

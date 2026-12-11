@@ -47,20 +47,20 @@ import com.nexusliquid.app.ui.theme.LocalLiquidGlassPalette
 import kotlinx.coroutines.launch
 
 private val THEME_PREVIEW_SWATCHES = mapOf(
-    GlassThemeMode.PURE_LIQUID_GLASS to Pair(Color(0xFF0A1020), Color(0xFF38BDF8)),
-    GlassThemeMode.PURPLE_GLASS to Pair(Color(0xFF140E26), Color(0xFFA855F7)),
-    GlassThemeMode.PINK_GLASS to Pair(Color(0xFF1E0F1D), Color(0xFFEC4899)),
-    GlassThemeMode.BLUE_GLASS to Pair(Color(0xFF09152A), Color(0xFF3B82F6)),
-    GlassThemeMode.CRYSTAL_GLASS to Pair(Color(0xFF142138), Color(0xFF7DD3FC))
+    GlassThemeMode.PURE_LIQUID_GLASS to Pair(Color(0xFF060914), Color(0xFF38BDF8)),
+    GlassThemeMode.PURPLE_GLASS to Pair(Color(0xFF080612), Color(0xFFA855F7)),
+    GlassThemeMode.PINK_GLASS to Pair(Color(0xFF140714), Color(0xFFEC4899)),
+    GlassThemeMode.BLUE_GLASS to Pair(Color(0xFF060E1E), Color(0xFF3B82F6)),
+    GlassThemeMode.CRYSTAL_GLASS to Pair(Color(0xFF0B1322), Color(0xFF7DD3FC))
 )
 
 private val CUSTOM_GLOW_SWATCHES = listOf(
-    0xFF38BDF8L,
     0xFFA855F7L,
+    0xFFC084FCL,
+    0xFF38BDF8L,
     0xFFEC4899L,
     0xFF3B82F6L,
-    0xFF7DD3FCL,
-    0xFF22D3EEL
+    0xFF7DD3FCL
 )
 
 @Composable

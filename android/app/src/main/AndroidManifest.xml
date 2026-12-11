@@ -27,6 +27,15 @@
         android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
 
+    <!-- Optional permission for Quick Panel screen brightness control -->
+    <uses-permission
+        android:name="android.permission.WRITE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+
+    <uses-feature
+        android:name="android.hardware.camera.flash"
+        android:required="false" />
+
     <!-- Package visibility for discovering installed messaging & music apps without QUERY_ALL_PACKAGES -->
     <queries>
         <intent>

@@ -239,16 +239,16 @@ fun LiquidGlassCard(
             .shadow(
                 elevation = 16.dp,
                 shape = shape,
-                ambientColor = accentColor.copy(alpha = 0.22f),
-                spotColor = Color.Black.copy(alpha = 0.55f)
+                ambientColor = accentColor.copy(alpha = 0.28f),
+                spotColor = Color.Black.copy(alpha = 0.65f)
             )
             .clip(shape)
             .background(
                 Brush.linearGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = 0.10f),
-                        palette.glassSurface.copy(alpha = 0.46f),
-                        palette.glassSurface.copy(alpha = 0.32f)
+                        Color.White.copy(alpha = 0.08f),
+                        palette.glassSurface.copy(alpha = 0.72f),
+                        palette.glassSurface.copy(alpha = 0.54f)
                     )
                 )
             )
@@ -257,8 +257,8 @@ fun LiquidGlassCard(
                 drawRoundRect(
                     brush = Brush.linearGradient(
                         colors = listOf(
-                            Color.White.copy(alpha = 0.14f),
-                            Color.White.copy(alpha = 0.03f),
+                            accentColor.copy(alpha = 0.14f),
+                            Color.White.copy(alpha = 0.05f),
                             Color.Transparent
                         ),
                         start = Offset.Zero,
@@ -271,9 +271,9 @@ fun LiquidGlassCard(
                 width = 1.dp,
                 brush = Brush.linearGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = 0.42f * bStrength),
-                        accentColor.copy(alpha = 0.28f * bStrength),
-                        Color.White.copy(alpha = 0.10f * bStrength)
+                        Color.White.copy(alpha = 0.36f * bStrength),
+                        accentColor.copy(alpha = 0.48f * bStrength),
+                        Color.White.copy(alpha = 0.14f * bStrength)
                     )
                 ),
                 shape = shape

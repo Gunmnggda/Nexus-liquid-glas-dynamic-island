@@ -20,7 +20,8 @@ data class PermissionSnapshot(
     val postNotificationsGranted: Boolean,
     val batteryOptimizationIgnored: Boolean,
     val writeSecureSettingsGranted: Boolean,
-    val systemHeadsUpEnabled: Boolean
+    val systemHeadsUpEnabled: Boolean,
+    val writeSettingsGranted: Boolean = false
 ) {
     val allCoreGranted: Boolean
         get() = overlayGranted && notificationAccessGranted && postNotificationsGranted
@@ -57,13 +58,16 @@ object PermissionManager {
             Settings.Global.getInt(context.contentResolver, "heads_up_notifications_enabled", 1) != 0
         }.getOrDefault(true)
 
+        val writeSettings = Settings.System.canWrite(context)
+
         return PermissionSnapshot(
             overlayGranted = overlay,
             notificationAccessGranted = notifAccess,
             postNotificationsGranted = postNotif,
             batteryOptimizationIgnored = batteryIgnored,
             writeSecureSettingsGranted = writeSecure,
-            systemHeadsUpEnabled = headsUpEnabled
+            systemHeadsUpEnabled = headsUpEnabled,
+            writeSettingsGranted = writeSettings
         )
     }
 
@@ -99,6 +103,20 @@ object PermissionManager {
             .onFailure {
                 context.startActivity(
                     Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+    }
+
+    fun openWriteSettings(context: Context) {
+        val intent = Intent(
+            Settings.ACTION_MANAGE_WRITE_SETTINGS,
+            Uri.parse("package:${context.packageName}")
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(intent) }
+            .onFailure {
+                context.startActivity(
+                    Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 )
             }

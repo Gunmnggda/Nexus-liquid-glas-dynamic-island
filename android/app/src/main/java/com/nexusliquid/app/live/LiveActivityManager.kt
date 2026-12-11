@@ -4,6 +4,8 @@ import android.app.PendingIntent
 import com.nexusliquid.app.model.ActiveIslandMode
 import com.nexusliquid.app.model.AudioActivityState
 import com.nexusliquid.app.model.BatteryState
+import com.nexusliquid.app.model.DownloadProgressState
+import com.nexusliquid.app.model.IncomingCallState
 import com.nexusliquid.app.model.MediaState
 import com.nexusliquid.app.model.NotificationItem
 import com.nexusliquid.app.model.ScreenRecordingState
@@ -25,15 +27,21 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
- * Koordinator pusat untuk Aktivitas Langsung, Pop-up Notifikasi, Tumpukan (Stack)
- * Dynamic Island yang dapat ditukar, dan Pusat Notifikasi Liquid Glass.
+ * Koordinator pusat untuk Aktivitas Langsung, Panggilan Masuk, Progress Unduhan,
+ * Pop-up Notifikasi, Panel Cepat, dan Tumpukan Dynamic Island yang dapat ditukar.
  */
 object LiveActivityManager {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
+    private val _incomingCall = MutableStateFlow(IncomingCallState())
+    val incomingCall: StateFlow<IncomingCallState> = _incomingCall.asStateFlow()
+
     private val _currentNotification = MutableStateFlow<NotificationItem?>(null)
     val currentNotification: StateFlow<NotificationItem?> = _currentNotification.asStateFlow()
+
+    private val _downloadProgress = MutableStateFlow(DownloadProgressState())
+    val downloadProgress: StateFlow<DownloadProgressState> = _downloadProgress.asStateFlow()
 
     private val _notificationHistory = MutableStateFlow<List<NotificationItem>>(emptyList())
     val notificationHistory: StateFlow<List<NotificationItem>> = _notificationHistory.asStateFlow()
@@ -43,6 +51,9 @@ object LiveActivityManager {
 
     private val _autoPopupVisible = MutableStateFlow(false)
     val autoPopupVisible: StateFlow<Boolean> = _autoPopupVisible.asStateFlow()
+
+    private val _quickPanelActive = MutableStateFlow(false)
+    val quickPanelActive: StateFlow<Boolean> = _quickPanelActive.asStateFlow()
 
     private val _mediaState = MutableStateFlow(MediaState())
     val mediaState: StateFlow<MediaState> = _mediaState.asStateFlow()
@@ -65,6 +76,7 @@ object LiveActivityManager {
     private val _selectedStackKey = MutableStateFlow<String?>(null)
 
     private var notificationExpiryJob: Job? = null
+    private var downloadAutoClearJob: Job? = null
     private var timerJob: Job? = null
     private var stopwatchJob: Job? = null
     private var screenRecordJob: Job? = null
@@ -73,37 +85,42 @@ object LiveActivityManager {
     private var onUserDismissSystemNotification: ((String) -> Unit)? = null
     private var onUserClearAllSystemNotifications: ((List<String>) -> Unit)? = null
 
-    /**
-     * Daftar seluruh aktivitas yang sedang aktif sekaligus, diurutkan dengan aktivitas terpilih di depan (index 0)
-     * dan aktivitas lainnya bertumpuk di belakang (index 1..N).
-     */
     val activeStack: StateFlow<List<ActiveIslandMode>> = combine(
+        _incomingCall,
         _currentNotification,
+        _downloadProgress,
         _screenRecording,
         _timer,
         _stopwatch,
         _mediaState,
         _battery,
         _audioActivity,
+        _quickPanelActive,
         _selectedStackKey
     ) { values ->
-        val notif = values[0] as NotificationItem?
-        val recording = values[1] as ScreenRecordingState
-        val timerState = values[2] as TimerState
-        val stopwatchState = values[3] as StopwatchState
-        val media = values[4] as MediaState
-        val batteryState = values[5] as BatteryState
-        val audio = values[6] as AudioActivityState
-        val preferredKey = values[7] as String?
+        val callState = values[0] as IncomingCallState
+        val notif = values[1] as NotificationItem?
+        val downloadState = values[2] as DownloadProgressState
+        val recording = values[3] as ScreenRecordingState
+        val timerState = values[4] as TimerState
+        val stopwatchState = values[5] as StopwatchState
+        val media = values[6] as MediaState
+        val batteryState = values[7] as BatteryState
+        val audio = values[8] as AudioActivityState
+        val quickPanel = values[9] as Boolean
+        val preferredKey = values[10] as String?
 
         val raw = buildList {
+            if (callState.isActive) add(ActiveIslandMode.IncomingCall(callState))
             if (notif != null) add(ActiveIslandMode.NotificationAlert(notif))
+            if (downloadState.isActive) add(ActiveIslandMode.DownloadProgress(downloadState))
             if (recording.isRecording) add(ActiveIslandMode.ScreenRecording(recording))
             if (timerState.isActive) add(ActiveIslandMode.TimerLive(timerState))
             if (stopwatchState.isActive) add(ActiveIslandMode.StopwatchLive(stopwatchState))
             if (media.isActive) add(ActiveIslandMode.MediaPlayback(media))
             if (batteryState.showBanner) add(ActiveIslandMode.BatteryAlert(batteryState))
             if (audio.isAudioActive && !media.isActive) add(ActiveIslandMode.AudioIndicator(audio))
+            if (quickPanel) add(ActiveIslandMode.QuickPanel)
         }
 
         if (raw.isEmpty()) {
@@ -138,6 +155,18 @@ object LiveActivityManager {
         }
     }
 
+    fun openQuickPanelMode() {
+        _quickPanelActive.value = true
+        _selectedStackKey.value = ActiveIslandMode.QuickPanel.stackKey
+    }
+
+    fun closeQuickPanelMode() {
+        _quickPanelActive.value = false
+        if (_selectedStackKey.value == ActiveIslandMode.QuickPanel.stackKey) {
+            _selectedStackKey.value = null
+        }
+    }
+
     fun bindNotificationCallbacks(
         onDismissSingle: (String) -> Unit,
         onClearAll: (List<String>) -> Unit
@@ -149,6 +178,48 @@ object LiveActivityManager {
     fun unbindNotificationCallbacks() {
         onUserDismissSystemNotification = null
         onUserClearAllSystemNotifications = null
+    }
+
+    fun updateIncomingCall(state: IncomingCallState) {
+        _incomingCall.value = state
+        if (state.isActive) {
+            _selectedStackKey.value = "call:${state.key}"
+            _autoPopupVisible.value = true
+        } else if (_selectedStackKey.value?.startsWith("call:") == true) {
+            _autoPopupVisible.value = false
+            _selectedStackKey.value = null
+        }
+    }
+
+    fun clearIncomingCallByKey(key: String) {
+        if (_incomingCall.value.isActive && _incomingCall.value.key == key) {
+            updateIncomingCall(IncomingCallState(isActive = false))
+        }
+    }
+
+    fun updateDownloadProgress(state: DownloadProgressState) {
+        downloadAutoClearJob?.cancel()
+        _downloadProgress.value = state
+        if (state.isActive && _incomingCall.value.isActive.not() && _currentNotification.value == null) {
+            _selectedStackKey.value = "download:${state.key}"
+        }
+        if (state.isActive && state.progressPercent >= 100) {
+            downloadAutoClearJob = scope.launch {
+                delay(2800L)
+                if (_downloadProgress.value.key == state.key) {
+                    clearDownloadProgressByKey(state.key)
+                }
+            }
+        }
+    }
+
+    fun clearDownloadProgressByKey(key: String) {
+        if (_downloadProgress.value.isActive && _downloadProgress.value.key == key) {
+            _downloadProgress.value = DownloadProgressState(isActive = false)
+            if (_selectedStackKey.value == "download:$key") {
+                _selectedStackKey.value = null
+            }
+        }
     }
 
     fun postNotification(
@@ -165,7 +236,7 @@ object LiveActivityManager {
         _selectedStackKey.value = "notif:${item.key}"
         _autoPopupVisible.value = autoExpandPopup
         notificationExpiryJob = scope.launch {
-            delay((autoDismissSeconds * 1000L).toLong().coerceAtLeast(2000L))
+            delay((autoDismissSeconds * 1000L).toLong().coerceAtLeast(2200L))
             _autoPopupVisible.value = false
             _currentNotification.value = null
             if (_selectedStackKey.value == "notif:${item.key}") {
@@ -183,6 +254,8 @@ object LiveActivityManager {
 
     fun removeNotificationByKey(key: String) {
         _notificationHistory.value = _notificationHistory.value.filterNot { it.key == key }
+        clearIncomingCallByKey(key)
+        clearDownloadProgressByKey(key)
         if (_currentNotification.value?.key == key) {
             notificationExpiryJob?.cancel()
             _autoPopupVisible.value = false

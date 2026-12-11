@@ -1,9 +1,6 @@
 package com.nexusliquid.app.overlay
 
 import android.app.PendingIntent
-import android.graphics.RenderEffect
-import android.graphics.Shader
-import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -31,6 +28,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,11 +51,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.AirplanemodeActive
 import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.CallEnd
 import androidx.compose.material.icons.rounded.ClearAll
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FiberManualRecord
+import androidx.compose.material.icons.rounded.FlashlightOn
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.MusicNote
@@ -69,11 +73,16 @@ import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -87,21 +96,24 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nexusliquid.app.live.ActivityFeedbackManager
+import com.nexusliquid.app.live.LiveActivityManager
 import com.nexusliquid.app.model.ActiveIslandMode
 import com.nexusliquid.app.model.DesignPreset
 import com.nexusliquid.app.model.ExpandAnimationStyle
 import com.nexusliquid.app.model.IslandSettings
 import com.nexusliquid.app.model.NotificationItem
+import com.nexusliquid.app.tools.QuickToolsManager
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -218,18 +230,23 @@ fun LiquidGlassIslandOverlay(
     val cutoutTopOffset = if (isExpanded && settings.avoidCenterCameraCutout) 18f else 0f
 
     val targetWidth = when {
-        isExpanded -> settings.expandedWidthDp.coerceIn(286f, 380f).dp
-        activeMode is ActiveIslandMode.NotificationAlert -> (settings.capsuleWidthDp + 54f).coerceAtMost(310f).dp
-        activeMode !is ActiveIslandMode.Idle -> (settings.capsuleWidthDp + 24f).coerceAtMost(290f).dp
+        isExpanded -> settings.expandedWidthDp.coerceIn(296f, 384f).dp
+        activeMode is ActiveIslandMode.IncomingCall -> (settings.capsuleWidthDp + 58f).coerceAtMost(320f).dp
+        activeMode is ActiveIslandMode.NotificationAlert -> (settings.capsuleWidthDp + 56f).coerceAtMost(318f).dp
+        activeMode is ActiveIslandMode.DownloadProgress -> (settings.capsuleWidthDp + 48f).coerceAtMost(310f).dp
+        activeMode !is ActiveIslandMode.Idle -> (settings.capsuleWidthDp + 28f).coerceAtMost(298f).dp
         else -> settings.capsuleWidthDp.dp
     }
 
-    val stackBarExtraHeight = if (isExpanded && activeStack.size > 1) 36f else 0f
+    val stackBarExtraHeight = if (isExpanded && activeStack.size > 1) 38f else 0f
     val targetHeight = when {
         isExpanded -> when (activeMode) {
             is ActiveIslandMode.MediaPlayback -> (settings.expandedHeightDp + 34f + cutoutTopOffset + stackBarExtraHeight).coerceAtLeast(188f).dp
-            is ActiveIslandMode.NotificationAlert -> (settings.expandedHeightDp + 18f + cutoutTopOffset + stackBarExtraHeight).coerceAtLeast(164f).dp
-            else -> (settings.expandedHeightDp - 14f + cutoutTopOffset + stackBarExtraHeight).coerceAtLeast(124f).dp
+            is ActiveIslandMode.NotificationAlert -> (settings.expandedHeightDp + 22f + cutoutTopOffset + stackBarExtraHeight).coerceAtLeast(168f).dp
+            is ActiveIslandMode.QuickPanel -> (settings.expandedHeightDp + 18f + cutoutTopOffset + stackBarExtraHeight).coerceAtLeast(166f).dp
+            is ActiveIslandMode.IncomingCall -> (settings.expandedHeightDp + 6f + cutoutTopOffset + stackBarExtraHeight).coerceAtLeast(148f).dp
+            is ActiveIslandMode.DownloadProgress -> (settings.expandedHeightDp - 4f + cutoutTopOffset + stackBarExtraHeight).coerceAtLeast(138f).dp
+            else -> (settings.expandedHeightDp - 8f + cutoutTopOffset + stackBarExtraHeight).coerceAtLeast(134f).dp
         }
         else -> settings.capsuleHeightDp.dp
     }
@@ -251,41 +268,27 @@ fun LiquidGlassIslandOverlay(
     var verticalDrag by remember { mutableFloatStateOf(0f) }
     var horizontalDrag by remember { mutableFloatStateOf(0f) }
 
-    val effectiveAlpha = (settings.backgroundAlpha * settings.transparency).coerceIn(0.35f, 0.96f)
+    val effectiveAlpha = (settings.backgroundAlpha * settings.transparency).coerceIn(0.76f, 0.96f)
     val baseSurfaceColor = when (settings.designPreset) {
-        DesignPreset.IOS_INSPIRED -> Color(0xFF050608)
-        DesignPreset.ULTRA_MINIMAL -> Color(0xFF090B10)
+        DesignPreset.IOS_INSPIRED -> Color(0xFF05060A)
+        DesignPreset.ULTRA_MINIMAL -> Color(0xFF070910)
         else -> Color(settings.backgroundColorHex)
     }.copy(alpha = effectiveAlpha)
 
-    val contentColor = Color(0xFFF8FAFC)
+    val contentColor = Color(0xFFFAF5FF)
     val glassShape = RoundedCornerShape(animatedRadius)
     val borderColor = Color(settings.borderColorHex)
-    val borderAlpha = (settings.borderAlpha * settings.borderIntensity.coerceIn(0.25f, 1.25f)).coerceIn(0.10f, 0.96f)
+    val borderAlpha = (settings.borderAlpha * settings.borderIntensity.coerceIn(0.45f, 1.25f)).coerceIn(0.32f, 0.98f)
     val borderBrush = Brush.linearGradient(
         colors = listOf(
-            Color.White.copy(alpha = (borderAlpha + 0.14f).coerceAtMost(0.95f)),
-            accentColor.copy(alpha = (borderAlpha + 0.16f).coerceAtMost(0.95f)),
-            borderColor.copy(alpha = borderAlpha * 0.72f)
+            Color.White.copy(alpha = (borderAlpha * 0.72f).coerceAtMost(0.95f)),
+            accentColor.copy(alpha = (borderAlpha + 0.18f).coerceAtMost(0.98f)),
+            borderColor.copy(alpha = (borderAlpha + 0.10f).coerceAtMost(0.95f)),
+            Color(0xFF38BDF8).copy(alpha = (borderAlpha * 0.65f).coerceAtMost(0.90f))
         )
     )
 
-    val activeBlurRadius = if (isExpanded) {
-        (settings.expandedBlurDp * settings.frostedStrength).coerceIn(0f, 36f)
-    } else {
-        (settings.miniBlurDp * settings.frostedStrength).coerceIn(0f, 36f)
-    }
-
-    val glassBlurModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && activeBlurRadius > 2f) {
-        Modifier.graphicsLayer {
-            renderEffect = RenderEffect.createBlurEffect(activeBlurRadius, activeBlurRadius, Shader.TileMode.CLAMP)
-                .asComposeRenderEffect()
-        }
-    } else {
-        Modifier
-    }
-
-    val glowAlpha = (settings.glowIntensity * 0.65f).coerceIn(0.06f, 0.78f)
+    val glowAlpha = (settings.glowIntensity * 0.72f).coerceIn(0.18f, 0.84f)
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -300,29 +303,29 @@ fun LiquidGlassIslandOverlay(
                         .width((animatedWidth - 16.dp).coerceAtLeast(100.dp))
                         .height(animatedHeight)
                         .clip(glassShape)
-                        .background(Color(0xFF060812).copy(alpha = 0.65f))
+                        .background(Color(0xFF070512).copy(alpha = 0.84f))
                         .border(
-                            width = 0.9.dp,
-                            color = backAccentColor.copy(alpha = 0.55f),
+                            width = 0.95.dp,
+                            color = backAccentColor.copy(alpha = 0.72f),
                             shape = glassShape
                         )
                         .clickable { onSwapStack() }
                 )
             }
 
-            // Kapsul Utama Dynamic Island
+            // Kapsul Utama Dynamic Island (Obsidian Neon-Violet Liquid Glass tanpa blur kabur)
             Box(
                 modifier = Modifier
                     .width(animatedWidth)
                     .height(animatedHeight)
                     .shadow(
-                        elevation = if (isExpanded) (14f + 10f * settings.glowIntensity).dp else (8f + 6f * settings.glowIntensity).dp,
+                        elevation = if (isExpanded) (18f + 10f * settings.glowIntensity).dp else (10f + 7f * settings.glowIntensity).dp,
                         shape = glassShape,
                         ambientColor = accentColor.copy(alpha = glowAlpha),
                         spotColor = accentColor.copy(alpha = glowAlpha)
                     )
                     .clip(glassShape)
-                    .border(width = 1.dp, brush = borderBrush, shape = glassShape)
+                    .border(width = 1.15.dp, brush = borderBrush, shape = glassShape)
                     .pointerInput(isExpanded, activeMode) {
                         detectVerticalDragGestures(
                             onDragEnd = {
@@ -363,6 +366,10 @@ fun LiquidGlassIslandOverlay(
                                     launchPendingIntentSafe(activeMode.item.contentIntent)
                                     onCollapse()
                                 }
+                                is ActiveIslandMode.IncomingCall -> {
+                                    launchPendingIntentSafe(activeMode.call.contentIntent)
+                                    onCollapse()
+                                }
                                 is ActiveIslandMode.MediaPlayback -> onLaunchMediaApp()
                                 else -> onOpenNotificationCenter()
                             }
@@ -370,16 +377,16 @@ fun LiquidGlassIslandOverlay(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                // Lapisan refraksi kaca & blur
+                // Lapisan Obsidian Liquid Glass tajam dengan specular edge & pendar neon halus
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .then(glassBlurModifier)
                         .background(
                             Brush.verticalGradient(
                                 colors = listOf(
                                     baseSurfaceColor,
-                                    accentColor.copy(alpha = 0.16f * settings.glassStrength)
+                                    Color(0xFF0C071E).copy(alpha = (effectiveAlpha + 0.04f).coerceAtMost(0.97f)),
+                                    Color(0xFF060410).copy(alpha = effectiveAlpha)
                                 )
                             )
                         )
@@ -388,11 +395,12 @@ fun LiquidGlassIslandOverlay(
                             drawRoundRect(
                                 brush = Brush.linearGradient(
                                     colors = listOf(
-                                        Color.White.copy(alpha = 0.18f * settings.glassStrength.coerceIn(0.25f, 1f)),
+                                        accentColor.copy(alpha = 0.22f * settings.glassStrength.coerceIn(0.35f, 1f)),
+                                        Color.White.copy(alpha = 0.09f * settings.glassStrength.coerceIn(0.3f, 1f)),
                                         Color.Transparent
                                     ),
                                     start = Offset.Zero,
-                                    end = Offset(size.width * 0.65f, size.height * 0.7f)
+                                    end = Offset(size.width * 0.78f, size.height * 0.55f)
                                 ),
                                 cornerRadius = CornerRadius(r, r)
                             )
@@ -555,6 +563,9 @@ private fun ActivityModeMiniIcon(
     sizeDp: Dp = 18.dp
 ) {
     when (mode) {
+        is ActiveIslandMode.IncomingCall -> {
+            Icon(Icons.Rounded.Call, null, tint = Color(0xFF22C55E), modifier = Modifier.size(sizeDp))
+        }
         is ActiveIslandMode.NotificationAlert -> {
             val bmp = mode.item.senderAvatarBitmap ?: mode.item.appIconBitmap
             if (bmp != null) {
@@ -569,6 +580,9 @@ private fun ActivityModeMiniIcon(
             } else {
                 Icon(Icons.Rounded.Notifications, null, tint = accentColor, modifier = Modifier.size(sizeDp))
             }
+        }
+        is ActiveIslandMode.DownloadProgress -> {
+            Icon(Icons.Rounded.Download, null, tint = Color(0xFFC084FC), modifier = Modifier.size(sizeDp))
         }
         is ActiveIslandMode.MediaPlayback -> {
             val art = mode.media.albumArt
@@ -597,8 +611,11 @@ private fun ActivityModeMiniIcon(
         is ActiveIslandMode.AudioIndicator -> {
             Icon(Icons.Rounded.GraphicEq, null, tint = accentColor, modifier = Modifier.size(sizeDp))
         }
+        ActiveIslandMode.QuickPanel -> {
+            Icon(Icons.Rounded.Tune, null, tint = Color(0xFFC084FC), modifier = Modifier.size(sizeDp))
+        }
         ActiveIslandMode.Idle -> {
-            Icon(Icons.Rounded.Notifications, null, tint = accentColor, modifier = Modifier.size(sizeDp))
+            Icon(Icons.Rounded.WorkspacePremium, null, tint = accentColor, modifier = Modifier.size(sizeDp))
         }
     }
 }
@@ -619,11 +636,53 @@ private fun MiniCapsuleContent(
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         when (activeMode) {
+            is ActiveIslandMode.IncomingCall -> {
+                val call = activeMode.call
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(22.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF22C55E).copy(alpha = 0.24f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Rounded.Call, "Panggilan", tint = Color(0xFF22C55E), modifier = Modifier.size(13.dp))
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = call.callerName,
+                        color = contentColor,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(Modifier.width(cutoutGap))
+                Row(
+                    modifier = Modifier.weight(0.75f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    Text(
+                        text = "Masuk",
+                        color = Color(0xFF4ADE80),
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Spacer(Modifier.width(5.dp))
+                    EqualizerBars(isPlaying = true, color = Color(0xFF22C55E))
+                }
+            }
+
             is ActiveIslandMode.NotificationAlert -> {
                 val item = activeMode.item
                 val avatar = if (settings.hideNotificationContent) item.appIconBitmap else (item.senderAvatarBitmap ?: item.appIconBitmap)
                 Box(
-                    modifier = Modifier.weight(0.9f),
+                    modifier = Modifier.weight(0.85f),
                     contentAlignment = Alignment.CenterStart
                 ) {
                     if (avatar != null) {
@@ -646,7 +705,7 @@ private fun MiniCapsuleContent(
                 }
                 Spacer(Modifier.width(cutoutGap))
                 Row(
-                    modifier = Modifier.weight(1.4f),
+                    modifier = Modifier.weight(1.45f),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.End
                 ) {
@@ -664,11 +723,47 @@ private fun MiniCapsuleContent(
                     }
                     Box(
                         modifier = Modifier
-                            .size(7.dp)
+                            .size(6.dp)
                             .clip(CircleShape)
-                            .background(accentColor)
+                            .background(Color(0xFF22C55E))
+                    )
+                    Spacer(Modifier.width(5.dp))
+                    EqualizerBars(isPlaying = true, color = accentColor)
+                }
+            }
+
+            is ActiveIslandMode.DownloadProgress -> {
+                val dl = activeMode.download
+                Row(
+                    modifier = Modifier.weight(1.1f),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(21.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF7C3AED).copy(alpha = 0.28f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Rounded.Download, "Mengunduh", tint = Color(0xFFC084FC), modifier = Modifier.size(13.dp))
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = dl.title,
+                        color = contentColor,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
+                Spacer(Modifier.width(cutoutGap))
+                Text(
+                    text = "${dl.progressPercent}%",
+                    color = Color(0xFFC084FC),
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
 
             is ActiveIslandMode.MediaPlayback -> {
@@ -850,16 +945,59 @@ private fun MiniCapsuleContent(
                 EqualizerBars(isPlaying = true, color = accentColor)
             }
 
-            ActiveIslandMode.Idle -> {
-                Box(
-                    modifier = Modifier
-                        .size(14.dp)
-                        .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.65f))
-                        .border(0.75.dp, accentColor.copy(alpha = 0.45f), CircleShape)
-                )
+            ActiveIslandMode.QuickPanel -> {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(Icons.Rounded.Wifi, null, tint = Color(0xFF38BDF8), modifier = Modifier.size(14.dp))
+                    Icon(Icons.Rounded.Bluetooth, null, tint = Color(0xFFC084FC), modifier = Modifier.size(14.dp))
+                    Icon(Icons.Rounded.FlashlightOn, null, tint = Color(0xFFFBBF24), modifier = Modifier.size(14.dp))
+                }
                 Spacer(Modifier.width(cutoutGap))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Panel Cepat",
+                    color = Color(0xFFC084FC),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
+            ActiveIslandMode.Idle -> {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(21.dp)
+                            .clip(CircleShape)
+                            .background(accentColor.copy(alpha = 0.24f))
+                            .border(0.9.dp, accentColor.copy(alpha = 0.72f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.WorkspacePremium,
+                            contentDescription = "NEXUS",
+                            tint = Color(0xFFE9D5FF),
+                            modifier = Modifier.size(13.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF22C55E))
+                    )
+                }
+                Spacer(Modifier.width(cutoutGap))
+                Row(
+                    modifier = Modifier.weight(1.1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.End
+                ) {
                     if (notificationCount > 0) {
                         Icon(
                             imageVector = Icons.Rounded.Notifications,
@@ -867,22 +1005,25 @@ private fun MiniCapsuleContent(
                             tint = accentColor,
                             modifier = Modifier.size(13.dp)
                         )
-                        Spacer(Modifier.width(4.dp))
+                        Spacer(Modifier.width(3.dp))
                         Text(
                             text = "$notificationCount",
-                            color = accentColor,
+                            color = Color.White,
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.Bold
                         )
+                        Spacer(Modifier.width(6.dp))
                     } else {
                         Text(
                             text = "NEXUS",
-                            color = contentColor.copy(alpha = 0.72f),
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Medium,
-                            letterSpacing = 1.2.sp
+                            color = contentColor.copy(alpha = 0.90f),
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.sp
                         )
+                        Spacer(Modifier.width(6.dp))
                     }
+                    EqualizerBars(isPlaying = true, color = accentColor)
                 }
             }
         }
@@ -912,11 +1053,166 @@ private fun ExpandedLiquidPanel(
     onToggleStopwatch: () -> Unit,
     onResetStopwatch: () -> Unit
 ) {
+    val context = LocalContext.current
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         when (activeMode) {
+            is ActiveIslandMode.IncomingCall -> {
+                val call = activeMode.call
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF22C55E).copy(alpha = 0.22f))
+                                .border(1.dp, Color(0xFF22C55E).copy(alpha = 0.65f), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Rounded.Call, "Panggilan Masuk", tint = Color(0xFF4ADE80), modifier = Modifier.size(22.dp))
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                text = "Panggilan Masuk · ${call.appName}",
+                                color = Color(0xFF4ADE80),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = call.callerName,
+                                color = contentColor,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFEF4444))
+                                .clickable {
+                                    launchPendingIntentSafe(call.declineIntent)
+                                    LiveActivityManager.clearIncomingCallByKey(call.key)
+                                    onCollapse()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Rounded.CallEnd, "Tolak", tint = Color.White, modifier = Modifier.size(19.dp))
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF22C55E))
+                                .clickable {
+                                    launchPendingIntentSafe(call.answerIntent ?: call.contentIntent)
+                                    onCollapse()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Rounded.Call, "Terima", tint = Color.White, modifier = Modifier.size(19.dp))
+                        }
+                    }
+                }
+            }
+
+            is ActiveIslandMode.DownloadProgress -> {
+                val dl = activeMode.download
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Color(0xFF7C3AED).copy(alpha = 0.28f))
+                                    .border(1.dp, Color(0xFFC084FC).copy(alpha = 0.65f), RoundedCornerShape(12.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Rounded.Download, null, tint = Color(0xFFE9D5FF), modifier = Modifier.size(20.dp))
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = dl.title,
+                                    color = contentColor,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                if (dl.detailText.isNotBlank()) {
+                                    Text(
+                                        text = dl.detailText,
+                                        color = contentColor.copy(alpha = 0.72f),
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "${dl.progressPercent}%",
+                            color = Color(0xFFC084FC),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.12f))
+                                .clickable {
+                                    launchPendingIntentSafe(dl.cancelIntent)
+                                    LiveActivityManager.clearDownloadProgressByKey(dl.key)
+                                    onCollapse()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Rounded.Close, "Batalkan Unduhan", tint = contentColor, modifier = Modifier.size(15.dp))
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(7.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.12f))
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth((dl.progressPercent / 100f).coerceIn(0.03f, 1f))
+                                .height(7.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(Color(0xFF7C3AED), Color(0xFFC084FC), Color(0xFF38BDF8))
+                                    )
+                                )
+                        )
+                    }
+                }
+            }
+
             is ActiveIslandMode.NotificationAlert -> {
                 val item = activeMode.item
                 val isHidden = settings.hideNotificationContent || item.isSensitive
@@ -1232,34 +1528,176 @@ private fun ExpandedLiquidPanel(
                 }
             }
 
+            is ActiveIslandMode.QuickPanel -> {
+                val torchOn by QuickToolsManager.torchEnabled.collectAsState()
+                val wifiOn by QuickToolsManager.wifiEnabled.collectAsState()
+                val btOn by QuickToolsManager.bluetoothEnabled.collectAsState()
+                val brightness by QuickToolsManager.brightnessPercent.collectAsState()
+                var trackW by remember { mutableFloatStateOf(1f) }
+
+                Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Panel Cepat NEXUS", color = contentColor, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.10f))
+                                .clickable {
+                                    LiveActivityManager.closeQuickPanelMode()
+                                    onCollapse()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Rounded.Close, "Tutup Panel Cepat", tint = contentColor, modifier = Modifier.size(15.dp))
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        IslandQuickToggleCircle(
+                            icon = Icons.Rounded.Wifi,
+                            label = "Wi-Fi",
+                            active = wifiOn,
+                            accent = Color(0xFF38BDF8),
+                            onClick = { QuickToolsManager.openWifiPanel(context) }
+                        )
+                        IslandQuickToggleCircle(
+                            icon = Icons.Rounded.Bluetooth,
+                            label = "Bluetooth",
+                            active = btOn,
+                            accent = Color(0xFFA855F7),
+                            onClick = { QuickToolsManager.openBluetoothSettings(context) }
+                        )
+                        IslandQuickToggleCircle(
+                            icon = Icons.Rounded.FlashlightOn,
+                            label = "Senter",
+                            active = torchOn,
+                            accent = Color(0xFFFBBF24),
+                            onClick = { QuickToolsManager.toggleFlashlight(context) }
+                        )
+                        IslandQuickToggleCircle(
+                            icon = Icons.Rounded.AirplanemodeActive,
+                            label = "Pesawat",
+                            active = false,
+                            accent = Color(0xFFC084FC),
+                            onClick = { QuickToolsManager.openAirplaneSettings(context) }
+                        )
+                    }
+
+                    // Baris Kecerahan Layar
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(Icons.Rounded.WbSunny, null, tint = Color(0xFFE9D5FF), modifier = Modifier.size(16.dp))
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(18.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.12f))
+                                .border(0.75.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+                                .onSizeChanged { trackW = it.width.toFloat().coerceAtLeast(1f) }
+                                .pointerInput(Unit) {
+                                    detectTapGestures { offset ->
+                                        val pct = ((offset.x / trackW) * 100f).toInt().coerceIn(5, 100)
+                                        QuickToolsManager.setBrightnessPercent(context, pct)
+                                    }
+                                }
+                                .pointerInput(Unit) {
+                                    detectHorizontalDragGestures { change, _ ->
+                                        change.consume()
+                                        val pct = ((change.position.x / trackW) * 100f).toInt().coerceIn(5, 100)
+                                        QuickToolsManager.setBrightnessPercent(context, pct)
+                                    }
+                                },
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth((brightness / 100f).coerceIn(0.08f, 1f))
+                                    .height(18.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            listOf(Color(0xFF7C3AED), Color(0xFFC084FC), Color.White.copy(alpha = 0.90f))
+                                        )
+                                    )
+                            )
+                        }
+                        Text(
+                            text = "${brightness}%",
+                            color = Color(0xFFE9D5FF),
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+
             else -> {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("NEXUS LIQUID", color = contentColor, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            text = if (notificationCount > 0) "$notificationCount notifikasi tersimpan di Pusat" else "Geser ke bawah untuk Pusat Notifikasi",
-                            color = contentColor.copy(alpha = 0.68f),
-                            fontSize = 11.sp
-                        )
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(accentColor.copy(alpha = 0.24f))
+                                .border(1.dp, accentColor.copy(alpha = 0.72f), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Rounded.WorkspacePremium, "NEXUS", tint = Color(0xFFE9D5FF), modifier = Modifier.size(20.dp))
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Column {
+                            Text("NEXUS Dynamic Island", color = contentColor, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(Color(0xFF22C55E)))
+                                Text(
+                                    text = "Online • 24/7",
+                                    color = Color(0xFF4ADE80),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
                     }
-                    Text(
-                        text = "Pusat ($notificationCount)",
-                        color = accentColor,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(accentColor.copy(alpha = 0.16f))
-                            .clickable { onOpenNotificationCenter() }
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    IconButton(onClick = onCollapse, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Rounded.Close, "Tutup", tint = contentColor)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "Panel Cepat",
+                            color = Color.White,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(accentColor.copy(alpha = 0.26f))
+                                .border(0.75.dp, accentColor.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
+                                .clickable { LiveActivityManager.openQuickPanelMode() }
+                                .padding(horizontal = 9.dp, vertical = 6.dp)
+                        )
+                        Text(
+                            text = "Pusat ($notificationCount)",
+                            color = accentColor,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color.White.copy(alpha = 0.10f))
+                                .clickable { onOpenNotificationCenter() }
+                                .padding(horizontal = 9.dp, vertical = 6.dp)
+                        )
                     }
                 }
             }
@@ -1643,14 +2081,61 @@ private fun EqualizerBars(isPlaying: Boolean, color: Color) {
     }
 }
 
+@Composable
+private fun IslandQuickToggleCircle(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    active: Boolean,
+    accent: Color,
+    onClick: () -> Unit
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.clickable(onClick = onClick)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(42.dp)
+                .clip(CircleShape)
+                .background(
+                    if (active) Brush.linearGradient(listOf(accent.copy(alpha = 0.85f), Color(0xFF7C3AED)))
+                    else Brush.linearGradient(listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.06f)))
+                )
+                .border(
+                    width = 1.dp,
+                    color = if (active) Color.White.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.22f),
+                    shape = CircleShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = Color.White,
+                modifier = Modifier.size(19.dp)
+            )
+        }
+        Text(
+            text = label,
+            color = if (active) Color.White else Color.White.copy(alpha = 0.74f),
+            fontSize = 10.sp,
+            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
+        )
+    }
+}
+
 private fun resolveModeAccentColor(mode: ActiveIslandMode, settings: IslandSettings): Color {
     if (!settings.adaptiveGlowFromApp) return Color(settings.glowColorHex)
     return when (mode) {
+        is ActiveIslandMode.IncomingCall -> Color(0xFF22C55E)
         is ActiveIslandMode.NotificationAlert -> Color(mode.item.accentColorHex)
+        is ActiveIslandMode.DownloadProgress -> Color(0xFFC084FC)
         is ActiveIslandMode.MediaPlayback -> Color(mode.media.accentColorHex)
         is ActiveIslandMode.ScreenRecording -> Color(0xFFEF4444)
         is ActiveIslandMode.TimerLive -> Color(0xFFF59E0B)
         is ActiveIslandMode.BatteryAlert -> Color(0xFF22C55E)
+        ActiveIslandMode.QuickPanel -> Color(0xFFA855F7)
         else -> Color(settings.glowColorHex)
     }
 }

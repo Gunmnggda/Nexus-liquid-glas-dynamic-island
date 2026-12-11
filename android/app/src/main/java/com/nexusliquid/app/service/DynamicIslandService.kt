@@ -24,11 +24,13 @@ import com.nexusliquid.app.media.MediaSessionManager
 import com.nexusliquid.app.overlay.OverlayManager
 import com.nexusliquid.app.permissions.PermissionManager
 import com.nexusliquid.app.settings.SettingsManager
+import com.nexusliquid.app.tools.QuickToolsManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class DynamicIslandService : Service() {
@@ -117,6 +119,7 @@ class DynamicIslandService : Service() {
             return
         }
 
+        QuickToolsManager.startMonitoring(applicationContext)
         mediaSessionManager.startListening()
         ContextCompat.registerReceiver(
             this,
@@ -174,6 +177,12 @@ class DynamicIslandService : Service() {
             restoreSystemHeadsUpIfNeeded()
             stopSelf()
             return START_NOT_STICKY
+        }
+        serviceScope.launch {
+            val current = settingsManager.settingsFlow.first()
+            if (current.isServiceEnabled) {
+                syncSystemHeadsUpSuppression(current.suppressSystemHeadsUp)
+            }
         }
         return START_STICKY
     }

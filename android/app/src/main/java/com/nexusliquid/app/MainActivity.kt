@@ -44,6 +44,7 @@ import com.nexusliquid.app.media.MediaSessionManager
 import com.nexusliquid.app.permissions.PermissionManager
 import com.nexusliquid.app.service.DynamicIslandService
 import com.nexusliquid.app.settings.SettingsManager
+import com.nexusliquid.app.tools.QuickToolsManager
 import com.nexusliquid.app.ui.components.ActivityFeedbackBanner
 import com.nexusliquid.app.ui.components.FloatingLiquidNavBar
 import com.nexusliquid.app.ui.components.FloatingNavItem
@@ -99,6 +100,7 @@ class MainActivity : ComponentActivity() {
         settingsManager = SettingsManager(applicationContext)
         mediaSessionManager = MediaSessionManager(applicationContext)
         mediaSessionManager.startListening()
+        QuickToolsManager.startMonitoring(applicationContext)
         updateManager = GitHubUpdateManager(applicationContext)
 
         setContent {
@@ -140,6 +142,7 @@ class MainActivity : ComponentActivity() {
                     if (event == Lifecycle.Event.ON_RESUME) {
                         permissionSnapshot = PermissionManager.snapshot(applicationContext)
                         mediaSessionManager.refresh()
+                        QuickToolsManager.refreshSnapshot(applicationContext)
                         updateManager.onHostResumed()
                     }
                 }
@@ -215,6 +218,7 @@ class MainActivity : ComponentActivity() {
                                                 }
                                             }
                                         },
+                                        onCheckUpdates = { updateManager.checkAtStartup(forceManualCheck = true) },
                                         onNavigate = { currentRoute = it }
                                     )
 

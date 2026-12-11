@@ -96,7 +96,12 @@ class OverlayManager(
                 val autoPopupVisible by LiveActivityManager.autoPopupVisible.collectAsState()
                 val userExpanded by isExpandedFlow.collectAsState()
 
-                val effectiveExpanded = userExpanded || (autoPopupVisible && activeMode is com.nexusliquid.app.model.ActiveIslandMode.NotificationAlert)
+                val effectiveExpanded = userExpanded || (
+                    autoPopupVisible && (
+                        activeMode is com.nexusliquid.app.model.ActiveIslandMode.NotificationAlert ||
+                            activeMode is com.nexusliquid.app.model.ActiveIslandMode.IncomingCall
+                        )
+                    )
 
                 LiquidGlassOverlayHost(
                     settings = settings,
